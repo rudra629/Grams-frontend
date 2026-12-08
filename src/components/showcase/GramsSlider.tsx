@@ -127,10 +127,15 @@ export function GramsSlider() {
     offset: ["start start", "end end"],
   });
 
-  // Position along the slide sequence, 0 → N. Read straight from the
-  // (Lenis-smoothed) scroll position — no extra spring, so the slides track
-  // the scroll instead of trailing behind it.
-  const t = useTransform(scrollYProgress, (v) => v * N);
+  const sp = useSpring(scrollYProgress, {
+    stiffness: 110,
+    damping: 28,
+    mass: 0.4,
+    restDelta: 0.0005,
+  });
+
+  // Position along the slide sequence, 0 → N.
+  const t = useTransform(sp, (v) => v * N);
 
   const lastIndex = useRef(0);
   useEffect(() => {

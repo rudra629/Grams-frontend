@@ -3,7 +3,9 @@ import {
   motion,
   useScroll,
   useTransform,
+  useSpring,
   useReducedMotion,
+  useVelocity,
   type MotionValue,
 } from "framer-motion";
 
@@ -22,8 +24,6 @@ import { useIsMobile } from "@/hooks/use-mobile";
  *   0.90 – 1.00  Handoff: pouch fades + scales down before the slider
  *
  * Performance rules this file follows (keep them when editing):
- *   - Progress comes straight from the scroll position. Lenis already smooths
- *     wheel input; an extra spring here made every phase trail the finger.
  *   - Only transform + opacity are animated. No animated filter, CSS-variable
  *     gradient, backdrop-filter or blend mode — each of those repaints the
  *     whole viewport every frame.
@@ -35,10 +35,28 @@ export function GramsHero() {
   const prefersReducedMotion = useReducedMotion();
   const disable = prefersReducedMotion ? 0 : 1;
 
-  const { scrollYProgress: p } = useScroll({
+  const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ["start start", "end end"],
   });
+
+  const p = useSpring(scrollYProgress, {
+    stiffness: 100,
+    damping: 30,
+    mass: 0.5,
+    restDelta: 0.001,
+  });
+
+  const scrollVelocity = useVelocity(scrollYProgress);
+  const smoothVelocity = useSpring(scrollVelocity, {
+    stiffness: 120,
+    damping: 30,
+  });
+  const seedTilt = useTransform(smoothVelocity, [-2, 2], [-24 * disable, 24 * disable]);
+
+  // Velocity-driven skew + tilt for the central pouch — feels like weight.
+  const pouchSkewX = useTransform(smoothVelocity, [-3, 3], [8 * disable, -8 * disable]);
+  const pouchVelTilt = useTransform(smoothVelocity, [-3, 3], [-14 * disable, 14 * disable]);
 
   // Extreme foreground DoF layers move faster than scroll for parallax depth.
   const fgLeftY = useTransform(p, [0, 1], [0, -520 * disable]);
@@ -48,7 +66,7 @@ export function GramsHero() {
   const fgBottomY = useTransform(p, [0, 1], [0, -380 * disable]);
 
   // ── Pouch (persistent star of the sequence) ────────────────────────────
-  const pouchScrollRotate = useTransform(p, [0, 1], [-3 * disable, 6 * disable]);
+  const pouchScrollRotate = useTransform(p, [0, 1], [0, 8 * disable]);
   const pouchScale = useTransform(
     p,
     [0, 0.3, 0.5, 0.9, 1],
@@ -230,7 +248,7 @@ export function GramsHero() {
         <ValueCards progress={p} isMobile={isMobile} />
 
         {/* Floating quality seals (Phase 2/3) */}
-        <QualitySeals progress={p} isMobile={isMobile} />
+        <QualitySeals progress={p} isMobile={isMobile} seedTilt={seedTilt} />
 
         {/* Central pouch. No will-change here on purpose: the pouch scales up
             past 1x, and a pre-promoted layer would be stretched (blurry)
@@ -241,6 +259,8 @@ export function GramsHero() {
             scale: pouchScale,
             opacity: pouchOpacity,
             y: pouchY,
+            skewX: pouchSkewX,
+            rotate: pouchVelTilt,
           }}
           className="absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2"
         >
@@ -269,7 +289,7 @@ export function GramsHero() {
               animate={
                 prefersReducedMotion
                   ? undefined
-                  : { rotate: [-4, 4, -4], y: [0, -10, 0] }
+                  : { rotate: [-5, 5, -5], scale: [1, 1.02, 1] }
               }
               transition={{
                 duration: 9,
@@ -418,9 +438,11 @@ const SEALS: Seal[] = [
 function QualitySeals({
   progress,
   isMobile,
+  seedTilt,
 }: {
   progress: MotionValue<number>;
   isMobile: boolean;
+  seedTilt: MotionValue<number>;
 }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-20">
@@ -431,6 +453,7 @@ function QualitySeals({
           index={i}
           progress={progress}
           isMobile={isMobile}
+          seedTilt={seedTilt}
         />
       ))}
     </div>
@@ -442,11 +465,13 @@ function QualitySeal({
   index,
   progress,
   isMobile,
+  seedTilt,
 }: {
   seal: Seal;
   index: number;
   progress: MotionValue<number>;
   isMobile: boolean;
+  seedTilt: MotionValue<number>;
 }) {
   const start = 0.34 + index * 0.05;
   const settle = start + 0.06;
@@ -480,7 +505,7 @@ function QualitySeal({
 
   return (
     <motion.div
-      style={{ opacity, scale, y }}
+      style={{ opacity, scale, y, rotate: seedTilt }}
       className={`absolute ${seal.offsetY} ${sideClass} will-change-transform`}
     >
       <div
