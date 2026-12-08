@@ -87,7 +87,7 @@ function Story() {
           },
         ].map((c, i) => (
           <div key={i} className={`grid lg:grid-cols-2 gap-10 items-center ${c.reverse ? "lg:[&>*:first-child]:order-2" : ""}`}>
-            <div className="zoom-media rounded-3xl">
+            <div className="rounded-3xl overflow-hidden">
               <img src={c.img} alt={c.title} loading="lazy" className="w-full aspect-[4/3] object-cover" />
             </div>
             <div>

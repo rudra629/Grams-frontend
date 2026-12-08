@@ -416,7 +416,7 @@ function Home() {
       {/* Lifestyle editorial */}
       <section className="container-x py-16">
         <div className="grid lg:grid-cols-2 gap-10 items-center">
-          <div className="zoom-media relative rounded-3xl">
+          <div className="relative rounded-3xl overflow-hidden">
             <img src={lifestyle1} alt="Snack life" className="w-full aspect-[4/5] object-cover" loading="lazy" />
             <div className="absolute bottom-6 left-6 right-6 bg-cream/95 backdrop-blur rounded-2xl p-5 flex items-center gap-4">
               <div className="w-12 h-12 rounded-full bg-forest-deep grid place-items-center text-gold">
