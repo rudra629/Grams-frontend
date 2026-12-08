@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
-import { GramsHero } from "@/components/showcase/GramsHero";
-import { GramsSlider } from "@/components/showcase/GramsSlider";
+import { GramsShowcase } from "@/components/showcase/GramsShowcase";
 import { getLenis } from "@/lib/smooth-scroll";
 import { setIntroActive } from "@/lib/intro-visibility";
 
@@ -241,9 +240,7 @@ export function IntroSequence() {
 
   return (
     <div ref={ref} data-no-reveal className="relative bg-transparent" style={{ marginTop: -chromePull }}>
-      <GramsHero />
-
-      <GramsSlider />
+      <GramsShowcase />
 
       {/* seam: fade the intro into the home hero's base colour */}
       <div
