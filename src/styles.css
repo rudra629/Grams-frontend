@@ -720,20 +720,6 @@ html { scrollbar-color: color-mix(in oklab, var(--gold) 45%, #222) #0b0b0d; scro
    `scale` property so it never clobbers a component's own transform. */
 :is(a, button).rounded-full:not(:disabled):active { scale: 0.96; }
 
-/* Reading-progress hairline at the very top (scroll-driven, zero JS).
-   Browsers without scroll timelines simply never show it. */
-.scroll-progress {
-  position: fixed; inset: 0 0 auto 0; height: 2px; z-index: 70; pointer-events: none;
-  transform-origin: 0 50%; transform: scaleX(0);
-  background: linear-gradient(90deg, var(--gold), var(--terracotta));
-  box-shadow: 0 0 12px color-mix(in oklab, var(--gold) 60%, transparent);
-}
-@supports (animation-timeline: scroll()) {
-  .scroll-progress { animation: scroll-progress-grow linear both; animation-timeline: scroll(root); }
-}
-@keyframes scroll-progress-grow { to { transform: scaleX(1); } }
-html.intro-active .scroll-progress { opacity: 0; }
-
 /* Gold range slider (shop price filter). --fill is set inline. */
 .range-gold { -webkit-appearance: none; appearance: none; height: 4px; border-radius: 999px; cursor: pointer;
   background: linear-gradient(90deg, var(--gold) 0 var(--fill, 100%), rgba(255,255,255,0.12) var(--fill, 100%) 100%); }
@@ -754,6 +740,5 @@ details[open]::details-content { block-size: auto; }
 .zoom-media:hover img { transform: scale(1.05); }
 
 @media (prefers-reduced-motion: reduce) {
-  .scroll-progress { display: none; }
   .zoom-media img { transition: none; }
 }

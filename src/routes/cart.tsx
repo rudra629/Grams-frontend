@@ -79,7 +79,7 @@ function Cart() {
           </div>
         </div>
 
-        <aside className="rounded-2xl bg-forest-deep text-cream p-6 md:p-8 h-fit lg:sticky lg:top-28">
+        <aside className="rounded-2xl bg-forest-deep text-cream p-6 md:p-8 h-fit lg:sticky lg:top-32">
           <h2 className="font-display text-2xl">Order Summary</h2>
 
           {/* Free-shipping progress */}

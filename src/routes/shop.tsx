@@ -111,7 +111,7 @@ function Shop() {
 
       {/* Toolbar — rounded panel that tightens into a floating pill once it
           sticks under the header. */}
-      <div ref={barRef} data-no-reveal className="sticky top-[84px] md:top-[100px] z-20 -mt-16 md:-mt-20">
+      <div ref={barRef} data-no-reveal className="sticky top-[92px] md:top-[124px] z-20 -mt-16 md:-mt-20">
         <div
           className={`mx-auto transition-[max-width,padding] duration-500 ease-[cubic-bezier(.22,1,.36,1)] ${
             stuck ? "max-w-5xl px-3 md:px-4" : "max-w-[84rem] px-5 md:px-8"

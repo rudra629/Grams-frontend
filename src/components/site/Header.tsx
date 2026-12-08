@@ -81,14 +81,14 @@ export function Header() {
 
         {/* Fixed height on purpose: the compact state is visual only (logo scale,
             glass, shadow), so scrolling never shifts the page layout. */}
-        <div className="container-x flex items-center justify-between h-[72px] md:h-[88px]">
+        <div className="container-x flex items-center justify-between h-20 md:h-28">
           <Link to="/" className="flex items-center group" aria-label="Grams home">
             <img
               src={gramsLogo}
               alt="Grams"
               className={cn(
-                "h-12 md:h-16 w-auto object-contain origin-left transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)]",
-                compact ? "scale-[0.82]" : "scale-100 group-hover:scale-[1.03]",
+                "h-16 md:h-24 w-auto object-contain origin-left transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)]",
+                compact ? "scale-[0.9]" : "scale-100 group-hover:scale-[1.03]",
               )}
             />
           </Link>
