@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Gift, Sparkles, ArrowRight, Package, X, ChevronLeft, ChevronRight } from "lucide-react";
-import { type GiftCategory, type GiftArticle } from "@/lib/site-store";
+import { type GiftCategory, type GiftArticle, useSite } from "@/lib/site-store";
 import { getLenis } from "@/lib/smooth-scroll";
 
 export const Route = createFileRoute("/gifting")({
@@ -23,23 +23,28 @@ const CATEGORIES: { id: GiftCategory | "All"; label: string; sub: string }[] = [
 ];
 
 function Gifting() {
-  const [giftArticles, setGiftArticles] = useState<GiftArticle[]>([]);
+  // Built-in / admin stories show until the backend answers with real ones.
+  const { giftArticles: localArticles } = useSite();
+  const [liveArticles, setLiveArticles] = useState<GiftArticle[] | null>(null);
+  const giftArticles = liveArticles && liveArticles.length ? liveArticles : localArticles;
   const [cat, setCat] = useState<GiftCategory | "All">("All");
   const [open, setOpen] = useState<GiftArticle | null>(null);
 
-  // 🔴 Fetch LIVE articles from Django
+  // Live articles from the Django backend (when it is reachable).
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/api/gifting/")
-      .then(res => res.json())
-      .then(data => setGiftArticles(data))
-      .catch(console.error);
+    const ctrl = new AbortController();
+    fetch("http://127.0.0.1:8000/api/gifting/", { signal: ctrl.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => { if (Array.isArray(data)) setLiveArticles(data); })
+      .catch(() => { /* backend offline — keep built-in stories */ });
+    return () => ctrl.abort();
   }, []);
 
   const filtered = cat === "All" ? giftArticles : giftArticles.filter((a) => a.category === cat);
 
   return (
-    <div className="bg-[#050506] text-cream min-h-screen -mx-[calc((100vw-100%)/2)]">
-      <div className="mx-auto max-w-[100vw] px-0">
+    <div className="bg-[#050506] text-cream min-h-screen overflow-x-clip">
+      <div>
         {/* Hero */}
         <section className="relative overflow-hidden bg-black">
           <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(rgba(212,162,76,0.35) 1px, transparent 1px)", backgroundSize: "26px 26px" }} />

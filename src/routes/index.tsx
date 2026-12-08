@@ -416,7 +416,7 @@ function Home() {
       {/* Lifestyle editorial */}
       <section className="container-x py-16">
         <div className="grid lg:grid-cols-2 gap-10 items-center">
-          <div className="relative rounded-3xl overflow-hidden">
+          <div className="zoom-media relative rounded-3xl">
             <img src={lifestyle1} alt="Snack life" className="w-full aspect-[4/5] object-cover" loading="lazy" />
             <div className="absolute bottom-6 left-6 right-6 bg-cream/95 backdrop-blur rounded-2xl p-5 flex items-center gap-4">
               <div className="w-12 h-12 rounded-full bg-forest-deep grid place-items-center text-gold">
@@ -467,7 +467,7 @@ function Home() {
             { q: "Genuinely the freshest walnuts I've had in years. Zero staleness.", a: "Meera P.", loc: "Pune" },
             { q: "Packaging feels premium, product delivers. My gym bag essential.", a: "Ishaan R.", loc: "Bangalore" },
           ].map((t) => (
-            <div key={t.a} className="rounded-2xl border border-border bg-card p-7 hover:shadow-card transition">
+            <div key={t.a} className="rounded-2xl border border-border bg-card p-7 transition duration-500 hover:-translate-y-1 hover:border-gold/35 hover:shadow-[0_30px_60px_-30px_rgba(0,0,0,0.8)]">
               <div className="flex text-gold">
                 {[...Array(5)].map((_, i) => (<Star key={i} className="w-4 h-4 fill-gold" />))}
               </div>

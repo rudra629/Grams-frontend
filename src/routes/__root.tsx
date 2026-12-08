@@ -131,6 +131,7 @@ function RootComponent() {
         
           <WishlistProvider>
             <CartProvider>
+              <div aria-hidden className="scroll-progress" />
               <div className="min-h-screen flex flex-col">
                 <Header />
                 <main className="flex-1">

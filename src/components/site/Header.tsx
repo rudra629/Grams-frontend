@@ -39,6 +39,19 @@ export function Header() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const cartRef = useRef<HTMLAnchorElement>(null);
 
+  // Compact header once the page has scrolled a little.
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    let raf = 0;
+    const check = () => { raf = 0; setCompact(window.scrollY > 24); };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(check); };
+    check();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); if (raf) cancelAnimationFrame(raf); };
+  }, []);
+
+  useEffect(() => setOpen(false), [pathname]);
+
   useEffect(() => {
     const bump = () => {
       const el = cartRef.current;
@@ -58,14 +71,26 @@ export function Header() {
       </div>
       <header
         className={cn(
-          "site-chrome sticky top-0 z-40 backdrop-blur-lg bg-cream/85 border-b border-border/60 transition-all duration-500 ease-out",
+          "site-chrome sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow,transform,opacity] duration-500 ease-out",
+          compact
+            ? "bg-[#0e0e10]/85 backdrop-blur-xl border-white/10 shadow-[0_12px_40px_-20px_rgba(0,0,0,0.9)]"
+            : "bg-[#0e0e10]/60 backdrop-blur-md border-transparent",
           introActive && "is-hidden",
         )}
       >
 
-        <div className="container-x flex items-center justify-between h-20 md:h-28">
-          <Link to="/" className="flex items-center">
-            <img src={gramsLogo} alt="Grams" className="h-14 md:h-20 w-auto object-contain" />
+        {/* Fixed height on purpose: the compact state is visual only (logo scale,
+            glass, shadow), so scrolling never shifts the page layout. */}
+        <div className="container-x flex items-center justify-between h-[72px] md:h-[88px]">
+          <Link to="/" className="flex items-center group" aria-label="Grams home">
+            <img
+              src={gramsLogo}
+              alt="Grams"
+              className={cn(
+                "h-12 md:h-16 w-auto object-contain origin-left transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)]",
+                compact ? "scale-[0.82]" : "scale-100 group-hover:scale-[1.03]",
+              )}
+            />
           </Link>
 
           <nav className="hidden md:flex items-center gap-9 text-sm font-medium">
@@ -74,15 +99,17 @@ export function Header() {
                 key={n.to}
                 to={n.to}
                 className={cn(
-                  "relative py-1 tx hover:text-forest-deep hover:-translate-y-0.5",
+                  "group/nav relative py-1 tx hover:text-forest-deep",
                   pathname === n.to ? "text-forest-deep" : "text-ink/70",
                 )}
               >
                 {n.label}
                 <span
                   className={cn(
-                    "absolute -bottom-0.5 left-0 right-0 h-[2px] bg-gold origin-left transition-transform duration-300",
-                    pathname === n.to ? "scale-x-100" : "scale-x-0",
+                    "absolute -bottom-0.5 left-0 right-0 h-[2px] rounded-full bg-gold transition-transform duration-300 ease-out",
+                    pathname === n.to
+                      ? "scale-x-100 origin-left"
+                      : "scale-x-0 origin-right group-hover/nav:scale-x-100 group-hover/nav:origin-left",
                   )}
                 />
               </Link>
@@ -90,14 +117,14 @@ export function Header() {
           </nav>
 
           <div className="flex items-center gap-1 md:gap-2">
-            <Link to="/shop" className="p-2 rounded-full hover:bg-muted transition" aria-label="Search">
+            <Link to="/shop" className="p-2 rounded-full hover:bg-white/10 hover:text-gold transition" aria-label="Search">
               <Search className="w-5 h-5" />
             </Link>
-            <Link to={user ? "/profile" : "/auth"} className="p-2 rounded-full hover:bg-muted transition hidden sm:grid" aria-label={user ? "Profile" : "Sign in"}>
+            <Link to={user ? "/profile" : "/auth"} className="p-2 rounded-full hover:bg-white/10 hover:text-gold transition hidden sm:grid" aria-label={user ? "Profile" : "Sign in"}>
               <User className="w-5 h-5" />
             </Link>
 
-            <Link ref={cartRef} to="/cart" data-cart-icon className="relative p-2 rounded-full hover:bg-muted transition" aria-label="Cart">
+            <Link ref={cartRef} to="/cart" data-cart-icon className="relative p-2 rounded-full hover:bg-white/10 hover:text-gold transition" aria-label="Cart">
               <ShoppingBag className="w-5 h-5" />
               {count > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-terracotta text-cream text-[10px] font-semibold grid place-items-center font-mono">

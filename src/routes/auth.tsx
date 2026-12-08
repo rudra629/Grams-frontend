@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { motion } from "framer-motion";
 import { useState } from "react";
 import { Mail, Lock, User, LogOut } from "lucide-react";
 import { toast } from "sonner";
@@ -156,9 +157,16 @@ function Auth() {
                 <button
                   key={m}
                   onClick={() => setMode(m)}
-                  className={`flex-1 rounded-full py-2.5 text-sm font-semibold transition ${mode === m ? "bg-gold text-forest-deep" : "text-cream/70 hover:text-cream"}`}
+                  className={`relative flex-1 rounded-full py-2.5 text-sm font-semibold transition-colors duration-300 ${mode === m ? "text-[#14100a]" : "text-cream/70 hover:text-cream"}`}
                 >
-                  {m === "signin" ? "Sign in" : "Create account"}
+                  {mode === m && (
+                    <motion.span
+                      layoutId="auth-mode-pill"
+                      className="absolute inset-0 rounded-full bg-gold"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    />
+                  )}
+                  <span className="relative">{m === "signin" ? "Sign in" : "Create account"}</span>
                 </button>
               ))}
             </div>

@@ -450,8 +450,13 @@ export function SiteProvider({ children }: { children: ReactNode }) {
   useEffect(() => { if (hydrated) localStorage.setItem("grams:contact", JSON.stringify(contact)); }, [contact, hydrated]);
   useEffect(() => { if (hydrated) localStorage.setItem("grams:copy", JSON.stringify(copy)); }, [copy, hydrated]);
 
-  // THIS is the line that fixes everything globally!
-  const allProducts = useMemo(() => [...extraProducts], [extraProducts]);
+  // Admin-added products first, then the built-in catalogue as dummy products
+  // until the backend serves real ones. An admin product with the same slug
+  // replaces the built-in one.
+  const allProducts = useMemo(() => {
+    const own = new Set(extraProducts.map((p) => p.slug));
+    return [...extraProducts, ...baseProducts.filter((p) => !own.has(p.slug))];
+  }, [extraProducts]);
 
   const value: SiteCtx = {
     extraProducts,

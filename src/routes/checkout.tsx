@@ -165,7 +165,7 @@ function Checkout() {
         </div>
 
         {/* Summary */}
-        <aside className="rounded-2xl bg-forest-deep text-cream p-6 md:p-8 h-fit lg:sticky lg:top-24">
+        <aside className="rounded-2xl bg-forest-deep text-cream p-6 md:p-8 h-fit lg:sticky lg:top-28">
           <h2 className="font-display text-2xl">Your order</h2>
           <div className="mt-5 space-y-3 max-h-72 overflow-auto pr-1">
             {items.map((i) => (

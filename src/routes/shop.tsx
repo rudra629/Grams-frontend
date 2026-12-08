@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "framer-motion";
+import { Search, SlidersHorizontal, X, ChevronDown } from "lucide-react";
 import { type Product } from "@/lib/products";
 import { ProductCard } from "@/components/site/ProductCard";
 import { useSite } from "@/lib/site-store";
@@ -33,14 +34,30 @@ function Shop() {
   const [sort, setSort] = useState<(typeof sorts)[number]>("Featured");
   const [maxPrice, setMaxPrice] = useState(1500);
   const [loading, setLoading] = useState(true);
-  const [scrolled, setScrolled] = useState(false);
-  
+  // `stuck` = the filter bar has reached its sticky position under the header.
+  // It then morphs from a wide rounded panel into a compact floating pill.
+  const [stuck, setStuck] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => { const t = setTimeout(() => setLoading(false), 350); return () => clearTimeout(t); }, []);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10);
-    onScroll();
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const el = barRef.current;
+      if (!el) return;
+      const top = parseFloat(getComputedStyle(el).top) || 0;
+      setStuck(el.getBoundingClientRect().top <= top + 1 && window.scrollY > 40);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(check); };
+    check();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
   }, []);
 
   const filtered = useMemo(() => {
@@ -92,37 +109,87 @@ function Shop() {
         </div>
       </section>
 
-      {/* Toolbar */}
-      <section className={`container-x py-8 sticky top-16 md:top-20 z-20 border-b border-border/50 -mt-16 md:-mt-20 transition-colors duration-300 ${scrolled ? "bg-cream/85 backdrop-blur" : "bg-cream"}`}>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap gap-2">
-            {cats.map((c) => (
-              <button
-                key={c}
-                onClick={() => setCat(c)}
-                className={`pill rounded-full px-4 py-2 text-sm font-medium ${cat === c ? "bg-forest-deep text-cream" : "bg-muted hover:bg-border"}`}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="hidden md:flex items-center gap-2 text-xs">
-              <SlidersHorizontal className="w-4 h-4" />
-              <span>Max ₹{maxPrice}</span>
-              <input type="range" min={199} max={1500} step={50} value={maxPrice} onChange={(e) => setMaxPrice(+e.target.value)} className="accent-forest-deep" />
+      {/* Toolbar — rounded panel that tightens into a floating pill once it
+          sticks under the header. */}
+      <div ref={barRef} data-no-reveal className="sticky top-[84px] md:top-[100px] z-20 -mt-16 md:-mt-20">
+        <div
+          className={`mx-auto transition-[max-width,padding] duration-500 ease-[cubic-bezier(.22,1,.36,1)] ${
+            stuck ? "max-w-5xl px-3 md:px-4" : "max-w-[84rem] px-5 md:px-8"
+          }`}
+        >
+          <div
+            className={`flex items-center gap-2 md:gap-4 border transition-all duration-500 ease-[cubic-bezier(.22,1,.36,1)] ${
+              stuck
+                ? "rounded-[40px] p-1.5 md:p-2 bg-[#141416]/80 backdrop-blur-xl border-gold/25 shadow-[0_18px_50px_-18px_rgba(0,0,0,0.85),0_0_0_1px_rgba(212,162,76,0.06)]"
+                : "rounded-[24px] p-3 md:p-5 bg-[#131316] border-white/10 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.7)]"
+            }`}
+          >
+            <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto no-scrollbar">
+              {cats.map((c) => {
+                const active = cat === c;
+                return (
+                  <button
+                    key={c}
+                    onClick={() => setCat(c)}
+                    className={`relative shrink-0 rounded-full px-4 md:px-5 py-2 md:py-2.5 text-sm font-medium transition-colors duration-300 ${
+                      active ? "text-[#14100a]" : "text-cream/70 hover:text-cream"
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="shop-cat-pill"
+                        className="absolute inset-0 rounded-full bg-gold shadow-[0_6px_20px_-6px_rgba(212,162,76,0.6)]"
+                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      />
+                    )}
+                    <span className="relative">{c}</span>
+                  </button>
+                );
+              })}
             </div>
-            <select value={sort} onChange={(e) => setSort(e.target.value as never)} className="rounded-full bg-muted px-4 py-2 text-sm font-medium border border-border">
-              {sorts.map((s) => <option key={s}>{s}</option>)}
-            </select>
+
+            <div
+              className={`hidden lg:flex items-center gap-2.5 text-xs text-cream/70 transition-all duration-500 ${
+                stuck ? "pl-2" : "pl-4 border-l border-white/10"
+              }`}
+            >
+              <SlidersHorizontal className="w-4 h-4 text-gold" />
+              <span className="font-mono w-[72px] tabular-nums">≤ ₹{maxPrice}</span>
+              <input
+                type="range"
+                min={199}
+                max={1500}
+                step={50}
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(+e.target.value)}
+                aria-label="Maximum price"
+                className="range-gold w-32"
+                style={{ "--fill": `${((maxPrice - 199) / (1500 - 199)) * 100}%` } as React.CSSProperties}
+              />
+            </div>
+
+            <div className="relative shrink-0">
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as never)}
+                aria-label="Sort products"
+                className="appearance-none rounded-full bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 pl-4 pr-9 py-2 md:py-2.5 text-sm font-medium text-cream outline-none focus-visible:border-gold transition-colors cursor-pointer"
+              >
+                {sorts.map((s) => <option key={s} className="bg-[#131316]">{s}</option>)}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gold" />
+            </div>
           </div>
         </div>
-      </section>
+      </div>
 
       {/* Grid */}
       <section className="container-x py-12">
-        <p className="text-sm text-muted-foreground mb-6">{loading ? "\u00A0" : `${filtered.length} products`}</p>
+        <p className="text-sm text-muted-foreground mb-6">
+          {loading ? "\u00A0" : (
+            <><span className="font-mono text-gold">{String(filtered.length).padStart(2, "0")}</span> {filtered.length === 1 ? "product" : "products"}{cat !== "All" && <> in <span className="text-cream">{cat}</span></>}</>
+          )}
+        </p>
         {loading ? (
           <FruitLoader label="Picking the freshest bites…" />
         ) : filtered.length === 0 ? (

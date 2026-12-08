@@ -144,7 +144,7 @@ export function ProductCard({ product }: { product: Product }) {
               if (ok) flyToCart(imgRef.current, product.image);
 
             }}
-            className="add-btn shrink-0 relative overflow-hidden rounded-full border-2 border-gold text-gold text-[11px] sm:text-xs font-bold uppercase tracking-wider px-3 sm:px-4 py-2 animate-bouncy hover:animate-none"
+            className="add-btn shrink-0 relative overflow-hidden rounded-full border-2 border-gold text-gold text-[11px] sm:text-xs font-bold uppercase tracking-wider px-3 sm:px-4 py-2 group-hover:animate-bouncy hover:animate-none"
           >
             <span className="add-btn-fill" />
             <span className="add-btn-label relative z-10">Add</span>

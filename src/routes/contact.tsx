@@ -83,10 +83,10 @@ function Contact() {
             { q: "Is there a return policy?", a: "If your product arrives damaged or stale, we refund or replace within 7 days. No questions." },
             { q: "Do you do bulk / gifting orders?", a: "Absolutely. Email wholesale@grams.snack — we do corporate hampers, weddings, and Diwali drops." },
           ].map((f) => (
-            <details key={f.q} className="group rounded-2xl border border-border bg-card p-6 open:shadow-card">
+            <details key={f.q} className="group rounded-2xl border border-border bg-card p-6 transition-colors duration-300 hover:border-gold/30 open:border-gold/40 open:shadow-card">
               <summary className="cursor-pointer font-display text-xl text-forest-deep flex justify-between items-center list-none">
                 {f.q}
-                <span className="text-gold text-2xl group-open:rotate-45 transition">+</span>
+                <span className="text-gold text-2xl transition-transform duration-300 group-open:rotate-45">+</span>
               </summary>
               <p className="mt-3 text-muted-foreground text-sm leading-relaxed">{f.a}</p>
             </details>
@@ -99,8 +99,8 @@ function Contact() {
 
 function Card({ icon, title, lines }: { icon: React.ReactNode; title: string; lines: string[] }) {
   return (
-    <div className="flex items-start gap-4 rounded-2xl border border-border bg-card p-6">
-      <div className="w-11 h-11 rounded-full bg-forest-deep text-gold grid place-items-center shrink-0">{icon}</div>
+    <div className="group flex items-start gap-4 rounded-2xl border border-border bg-card p-6 transition duration-300 hover:border-gold/35 hover:-translate-y-0.5">
+      <div className="w-11 h-11 rounded-full bg-forest-deep text-gold grid place-items-center shrink-0 transition-transform duration-500 group-hover:rotate-[10deg] group-hover:scale-110">{icon}</div>
       <div>
         <p className="font-display text-xl text-forest-deep">{title}</p>
         {lines.map((l) => <p key={l} className="text-sm text-muted-foreground">{l}</p>)}

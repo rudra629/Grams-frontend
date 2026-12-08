@@ -6,7 +6,8 @@ import { ProductCard } from "@/components/site/ProductCard";
 import { useCart, MAX_PER_ITEM } from "@/lib/cart-store";
 import { useWishlist } from "@/lib/wishlist-store";
 import { flyToCart } from "@/lib/fly-to-cart";
-import { useSite } from "@/lib/site-store"; 
+import { useSite } from "@/lib/site-store";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/product/$slug")({
   loader: ({ params }) => {
@@ -247,7 +248,19 @@ function ProductDetailView({ product }: { product: Product }) {
                 <Heart className={`w-5 h-5 ${wishlist.has(product.slug) ? "fill-current" : ""}`} />
               </button>
 
-              <button className="w-12 h-12 grid place-items-center rounded-full border-2 border-border hover:border-forest-deep transition"><Share2 className="w-5 h-5" /></button>
+              <button
+                onClick={async () => {
+                  const url = window.location.href;
+                  try {
+                    if (navigator.share) await navigator.share({ title: product.name, text: product.tagline, url });
+                    else { await navigator.clipboard.writeText(url); toast.success("Link copied"); }
+                  } catch { /* share sheet dismissed */ }
+                }}
+                aria-label="Share this product"
+                className="w-12 h-12 grid place-items-center rounded-full border-2 border-border hover:border-forest-deep hover:text-gold transition"
+              >
+                <Share2 className="w-5 h-5" />
+              </button>
             </div>
 
             <div className="mt-8 flex flex-wrap gap-2">
@@ -257,9 +270,9 @@ function ProductDetailView({ product }: { product: Product }) {
             </div>
 
             <div className="mt-8 grid grid-cols-3 gap-3 text-xs">
-              <div className="flex items-start gap-2 p-3 rounded-xl border border-border/60"><Truck className="w-4 h-4 mt-0.5 text-forest-deep" /><span>Free shipping over ₹899</span></div>
-              <div className="flex items-start gap-2 p-3 rounded-xl border border-border/60"><ShieldCheck className="w-4 h-4 mt-0.5 text-forest-deep" /><span>Nitrogen-flushed freshness</span></div>
-              <div className="flex items-start gap-2 p-3 rounded-xl border border-border/60"><Leaf className="w-4 h-4 mt-0.5 text-forest-deep" /><span>Recyclable pouch</span></div>
+              <div className="flex items-start gap-2 p-3 rounded-xl border border-border/60 transition hover:border-gold/40 hover:-translate-y-0.5"><Truck className="w-4 h-4 mt-0.5 text-forest-deep" /><span>Free shipping over ₹899</span></div>
+              <div className="flex items-start gap-2 p-3 rounded-xl border border-border/60 transition hover:border-gold/40 hover:-translate-y-0.5"><ShieldCheck className="w-4 h-4 mt-0.5 text-forest-deep" /><span>Nitrogen-flushed freshness</span></div>
+              <div className="flex items-start gap-2 p-3 rounded-xl border border-border/60 transition hover:border-gold/40 hover:-translate-y-0.5"><Leaf className="w-4 h-4 mt-0.5 text-forest-deep" /><span>Recyclable pouch</span></div>
             </div>
           </div>
 

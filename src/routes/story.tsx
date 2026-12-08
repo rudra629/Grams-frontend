@@ -87,7 +87,7 @@ function Story() {
           },
         ].map((c, i) => (
           <div key={i} className={`grid lg:grid-cols-2 gap-10 items-center ${c.reverse ? "lg:[&>*:first-child]:order-2" : ""}`}>
-            <div className="rounded-3xl overflow-hidden">
+            <div className="zoom-media rounded-3xl">
               <img src={c.img} alt={c.title} loading="lazy" className="w-full aspect-[4/3] object-cover" />
             </div>
             <div>
@@ -111,8 +111,8 @@ function Story() {
             { t: "Freshness first", d: "Nitrogen-flushed, vacuum-sealed, dated. No mystery shelf life." },
             { t: "Honest pricing", d: "No inflated ‘premium' tax. Just fair prices for actually-fresh product." },
           ].map((v, i) => (
-            <div key={v.t} className="rounded-2xl bg-forest-deep text-cream p-8">
-              <p className="font-display text-6xl text-gold">0{i + 1}</p>
+            <div key={v.t} className="group rounded-2xl bg-forest-deep text-cream p-8 border border-white/[0.06] transition duration-500 hover:-translate-y-1.5 hover:border-gold/40 hover:shadow-[0_30px_60px_-30px_rgba(212,162,76,0.35)]">
+              <p className="font-display text-6xl text-gold transition-transform duration-500 origin-left group-hover:scale-110">0{i + 1}</p>
               <h3 className="mt-4 font-display text-2xl">{v.t}</h3>
               <p className="mt-2 text-cream/70 leading-relaxed">{v.d}</p>
             </div>
