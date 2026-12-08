@@ -1,13 +1,13 @@
-import walnut from "@/assets/products/Walnut Whole Chile F.png";
-import sunflower from "@/assets/products/Sunflower F.png";
-import kiwi from "@/assets/products/Dried Kiwi F.png";
-import mango from "@/assets/products/Dreid Mango F.png";
-import hazelnut from "@/assets/products/Hazelnuts F.png";
-import pecan from "@/assets/products/Pecan F.png";
-import macadamia from "@/assets/products/Macademia F.png";
-import cranberry from "@/assets/products/Dried Cranberry F.png";
-import pumpkin from "@/assets/products/Pumpkin Seeds F.png";
-import pineapple from "@/assets/products/Dried Pineapple F.png";
+import walnut from "@/assets/products/Walnut Whole Chile F.webp";
+import sunflower from "@/assets/products/Sunflower F.webp";
+import kiwi from "@/assets/products/Dried Kiwi F.webp";
+import mango from "@/assets/products/Dreid Mango F.webp";
+import hazelnut from "@/assets/products/Hazelnuts F.webp";
+import pecan from "@/assets/products/Pecan F.webp";
+import macadamia from "@/assets/products/Macademia F.webp";
+import cranberry from "@/assets/products/Dried Cranberry F.webp";
+import pumpkin from "@/assets/products/Pumpkin Seeds F.webp";
+import pineapple from "@/assets/products/Dried Pineapple F.webp";
 
 export type ProductSlide = {
   image: string;

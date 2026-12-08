@@ -5,11 +5,11 @@ import { createPortal } from "react-dom";
 import { products } from "@/lib/products";
 import { ProductCard } from "@/components/site/ProductCard";
 import { useSite, type ValuePropIcon } from "@/lib/site-store";
-import heroBg from "@/assets/hero-bg.jpg";
-import story1 from "@/assets/story-1.jpg";
-import lifestyle1 from "@/assets/lifestyle-1.jpg";
+import heroBg from "@/assets/hero-bg.webp";
+import story1 from "@/assets/story-1.webp";
+import lifestyle1 from "@/assets/lifestyle-1.webp";
 import texture1 from "@/assets/texture-1.jpg";
-import fruitCollage from "@/assets/hero-fruit-collage.png";
+import fruitCollage from "@/assets/hero-fruit-collage.webp";
 import { IntroSequence, HOME_START_ID, hasSeenIntro, scrollToHomeStart } from "@/components/site/IntroSequence";
 
 

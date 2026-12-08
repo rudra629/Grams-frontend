@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Instagram, Twitter, Youtube, Mail } from "lucide-react";
-import gramsLogo from "@/assets/Grams-logo.png";
+import gramsLogo from "@/assets/Grams-logo.webp";
 
 export function Footer() {
   return (

@@ -86,8 +86,9 @@ export function ParticleBurst({ triggerKey, colors, count = 12 }: Props) {
                   marginLeft: -w / 2,
                   marginTop: -h / 2,
                   borderRadius: 9999,
-                  background: `radial-gradient(circle at 30% 30%, ${p.color}, ${p.color}00 75%)`,
-                  filter: `blur(${p.blur}px)`,
+                  // soft edge from the gradient itself — no per-particle blur filter
+                  background: `radial-gradient(circle at 35% 35%, ${p.color}dd, ${p.color}55 45%, ${p.color}00 72%)`,
+                  willChange: "transform, opacity",
                   position: "absolute",
                   left: 0,
                   top: 0,

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import story1 from "@/assets/story-1.jpg";
-import lifestyle1 from "@/assets/lifestyle-1.jpg";
+import story1 from "@/assets/story-1.webp";
+import lifestyle1 from "@/assets/lifestyle-1.webp";
 import texture1 from "@/assets/texture-1.jpg";
 import { products } from "@/lib/products";
 

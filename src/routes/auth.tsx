@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Mail, Lock, User, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { GoogleOAuthProvider, useGoogleLogin } from "@react-oauth/google";
-import lifestyle from "@/assets/lifestyle-1.jpg";
+import lifestyle from "@/assets/lifestyle-1.webp";
 import { useAuth, useAuthStore } from "@/lib/auth-store";
 import { useCart } from "@/lib/cart-store";
 import { useWishlist } from "@/lib/wishlist-store";

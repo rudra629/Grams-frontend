@@ -1,19 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   motion,
   useMotionValue,
   useSpring,
   useTransform,
-  useVelocity,
   type MotionValue,
 } from "framer-motion";
 
-import brazil from "@/assets/products/Hazelnuts F.png";
-import chia from "@/assets/products/Sunflower F.png";
-import kiwi from "@/assets/products/Dried Pineapple F.png";
-import prune from "@/assets/products/Pecan F.png";
-import raisin from "@/assets/products/Macademia F.png";
+import brazil from "@/assets/products/Hazelnuts F.webp";
+import chia from "@/assets/products/Sunflower F.webp";
+import kiwi from "@/assets/products/Dried Pineapple F.webp";
+import prune from "@/assets/products/Pecan F.webp";
+import raisin from "@/assets/products/Macademia F.webp";
 
 const EASE_EXPO = [0.87, 0, 0.13, 1] as const;
 const EASE_BACK_IN = [0.7, 0, 0.84, 0] as const;
@@ -134,26 +133,24 @@ function IngredientPiece({
   const px = useTransform(mx, (v) => v * layer.depth * 80);
   const py = useTransform(my, (v) => v * layer.depth * 60);
 
-  // Scroll-velocity-driven tilt: as user scrolls fast the pieces skew in
-  // the direction of motion, then spring back to rest.
-  const velY = useVelocity(my);
-  const smoothVel = useSpring(velY, { stiffness: 120, damping: 26 });
-  const skewX = useTransform(smoothVel, [-3, 3], [10, -10]);
-
+  // Only transform + opacity animate. The blur is a constant on the <img>
+  // itself (rasterised once into its own layer); every moving ancestor is
+  // GPU-promoted, so the blur is never recomputed while things move. The old
+  // version animated filter: blur() on 60vmin images during every slide
+  // change, and wrapped a forever-rotating child in a blurred parent, which
+  // re-blurred the whole image on every frame.
   const entrance = {
     initial: {
       opacity: 0,
       y: 90 + index * 8,
       scale: 0.6,
       rotate: layer.rot - 40,
-      filter: `blur(${layer.blur + 20}px)`,
     },
     animate: {
       opacity: layer.depth > 1 ? 0.55 : 0.9,
       y: 0,
       scale: 1,
       rotate: layer.rot,
-      filter: `blur(${layer.blur}px)`,
       transition: {
         type: "spring" as const,
         stiffness: 90,
@@ -161,7 +158,6 @@ function IngredientPiece({
         mass: 1.1,
         delay: 0.05 + index * 0.06,
         opacity: { duration: 0.9, ease: EASE_EXPO, delay: 0.05 + index * 0.06 },
-        filter: { duration: 1, ease: EASE_EXPO, delay: 0.05 + index * 0.06 },
       },
     },
     exit: {
@@ -169,7 +165,6 @@ function IngredientPiece({
       y: 260,
       scale: 0.85,
       rotate: layer.rot + 60,
-      filter: `blur(${layer.blur + 10}px)`,
       transition: {
         duration: 0.7,
         ease: EASE_BACK_IN,
@@ -189,7 +184,7 @@ function IngredientPiece({
         x: px,
         y: py,
         zIndex: layer.z,
-        willChange: "transform, filter, opacity",
+        willChange: "transform, opacity",
       }}
       initial={entrance.initial}
       animate={entrance.animate}
@@ -197,8 +192,8 @@ function IngredientPiece({
     >
       <motion.div
         className="h-full w-full"
-        style={{ skewX }}
-        animate={{ rotate: [layer.rot, layer.rot + 6, layer.rot] }}
+        style={{ willChange: "transform" }}
+        animate={{ rotate: [0, 6, 0] }}
         transition={{
           duration: 14 + index * 2,
           repeat: Infinity,
@@ -210,9 +205,11 @@ function IngredientPiece({
           alt=""
           draggable={false}
           loading="lazy"
+          decoding="async"
           className="h-full w-full select-none object-contain"
           style={{
-            filter: `drop-shadow(0 20px 30px rgba(0,0,0,0.45))`,
+            filter: layer.blur > 2 ? `blur(${layer.blur}px)` : undefined,
+            willChange: "transform",
           }}
         />
       </motion.div>

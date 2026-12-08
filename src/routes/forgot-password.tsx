@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Mail, Lock, KeyRound, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
-import lifestyle from "@/assets/lifestyle-1.jpg";
+import lifestyle from "@/assets/lifestyle-1.webp";
 import { useAuth } from "@/lib/auth-store";
 import { isPasswordValid } from "@/lib/password";
 import { PasswordChecklist } from "@/components/site/PasswordChecklist";

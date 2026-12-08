@@ -3,16 +3,12 @@ import {
   motion,
   useScroll,
   useTransform,
-  useSpring,
   useReducedMotion,
-  useVelocity,
   type MotionValue,
 } from "framer-motion";
 
-import brazilAsset from "@/assets/products/Hazelnuts F.png";
+import brazilAsset from "@/assets/products/Hazelnuts F.webp";
 import { useIsMobile } from "@/hooks/use-mobile";
-
-const EASE_EXPO = [0.87, 0, 0.13, 1] as const;
 
 /**
  * Sticky scroll sequence hero — 300vh track with a pinned 100vh stage.
@@ -24,6 +20,14 @@ const EASE_EXPO = [0.87, 0, 0.13, 1] as const;
  *   0.30 – 0.60  Value-prop glass cards float in around the pouch
  *   0.60 – 0.90  Ingredient explosion — parallax elements burst outward
  *   0.90 – 1.00  Handoff: pouch fades + scales down before the slider
+ *
+ * Performance rules this file follows (keep them when editing):
+ *   - Progress comes straight from the scroll position. Lenis already smooths
+ *     wheel input; an extra spring here made every phase trail the finger.
+ *   - Only transform + opacity are animated. No animated filter, CSS-variable
+ *     gradient, backdrop-filter or blend mode — each of those repaints the
+ *     whole viewport every frame.
+ *   - Soft edges come from radial gradients, not blur() filters.
  */
 export function GramsHero() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -31,63 +35,35 @@ export function GramsHero() {
   const prefersReducedMotion = useReducedMotion();
   const disable = prefersReducedMotion ? 0 : 1;
 
-  const { scrollYProgress } = useScroll({
+  const { scrollYProgress: p } = useScroll({
     target: sectionRef,
     offset: ["start start", "end end"],
   });
 
-  const p = useSpring(scrollYProgress, {
-    stiffness: 100,
-    damping: 30,
-    mass: 0.5,
-    restDelta: 0.001,
-  });
-
-  const scrollVelocity = useVelocity(scrollYProgress);
-  const smoothVelocity = useSpring(scrollVelocity, {
-    stiffness: 120,
-    damping: 30,
-  });
-  const seedTilt = useTransform(smoothVelocity, [-2, 2], [-24 * disable, 24 * disable]);
-
-  // Velocity-driven skew + tilt for the central pouch — feels like weight.
-  const pouchSkewX = useTransform(smoothVelocity, [-3, 3], [8 * disable, -8 * disable]);
-  const pouchVelTilt = useTransform(smoothVelocity, [-3, 3], [-14 * disable, 14 * disable]);
-
   // Extreme foreground DoF layers move faster than scroll for parallax depth.
   const fgLeftY = useTransform(p, [0, 1], [0, -520 * disable]);
   const fgLeftX = useTransform(p, [0, 1], [0, -80 * disable]);
-  const fgLeftRot = useTransform(p, [0, 1], [-8, 14]);
   const fgRightY = useTransform(p, [0, 1], [0, 620 * disable]);
   const fgRightX = useTransform(p, [0, 1], [0, 120 * disable]);
-  const fgRightRot = useTransform(p, [0, 1], [12, -20]);
   const fgBottomY = useTransform(p, [0, 1], [0, -380 * disable]);
 
   // ── Pouch (persistent star of the sequence) ────────────────────────────
-  // Continuous slow rotation + scale-up across the whole track, layered
-  // over an infinite gentle sway so the pouch never sits perfectly still.
-  const pouchScrollRotate = useTransform(p, [0, 1], [0, 8 * disable]);
+  const pouchScrollRotate = useTransform(p, [0, 1], [-3 * disable, 6 * disable]);
   const pouchScale = useTransform(
     p,
     [0, 0.3, 0.5, 0.9, 1],
-    [0.58, 0.92, 1.08, 1.04, 0.86]
+    [0.58, 0.92, 1.08, 1.04, 0.86],
   );
   const pouchOpacity = useTransform(p, [0, 0.88, 1], [1, 1, 0]);
   const pouchY = useTransform(p, [0, 1], [0, -30 * disable]);
+  // Contact shadow deepens as the pouch pushes toward the camera.
+  const shadowOpacity = useTransform(p, [0, 0.5, 0.9, 1], [0.45, 0.8, 0.8, 0]);
 
-  // Shadow grows with the pouch — softer at rest, deeper as it pushes in.
-  const pouchShadowBlur = useTransform(p, [0, 0.5, 1], [24, 60, 70]);
-  const pouchShadowSpread = useTransform(p, [0, 0.5, 1], [18, 55, 65]);
-  const pouchShadowAlpha = useTransform(p, [0, 0.5, 1], [0.28, 0.5, 0.55]);
-  const pouchFilter = useTransform(
-    [pouchShadowBlur, pouchShadowSpread, pouchShadowAlpha] as const,
-    ([b, s, a]) => `drop-shadow(0 ${s}px ${b}px rgba(0,0,0,${a}))`,
-  );
-
-  // Ambient background drift — a slow radial position sweep gives the mesh
-  // gradient a living, expensive quality without competing with content.
-  const meshX = useTransform(p, [0, 1], ["50%", "58%"]);
-  const meshY = useTransform(p, [0, 1], ["20%", "32%"]);
+  // Ambient background drift — the gradient layer is oversized and slides,
+  // instead of re-painting a moving gradient centre every frame.
+  const meshX = useTransform(p, [0, 1], ["0%", "6%"]);
+  const meshY = useTransform(p, [0, 1], ["0%", "9%"]);
+  const spotY = useTransform(p, [0, 1], ["0vh", "-6vh"]);
 
   // Background marquee track — moves horizontally as the user scrolls down.
   const marqueeX = useTransform(p, [0, 1], ["0%", "-42%"]);
@@ -103,8 +79,6 @@ export function GramsHero() {
 
   // ── Phase 4: Handoff vignette ──────────────────────────────────────────
   const handoffOpacity = useTransform(p, [0.85, 1], [0, 1]);
-
-  // Implosion — background contracts into the pouch's exit point.
   const implodeScale = useTransform(p, [0.85, 1], [1, 0.05]);
   const implodeOpacity = useTransform(p, [0.82, 0.94, 1], [0, 1, 0]);
 
@@ -112,18 +86,7 @@ export function GramsHero() {
   const haloScale = useTransform(p, [0, 1], [1, 1.35]);
   const haloOpacity = useTransform(p, [0, 0.7, 1], [0.9, 1, 0.3]);
 
-  // Spotlight tracks the pouch as it drifts up.
-  const spotY = useTransform(p, [0, 1], ["50%", `${50 - 6}%`]);
-
   const travel = isMobile ? 140 : 260;
-
-  // Haptic snap — a tiny 0.98 → 1 "bump" as the sequence locks into the
-  // slider below. Mimics a mechanism clicking into place.
-  const snapScale = useTransform(
-    p,
-    [0.96, 0.985, 1],
-    prefersReducedMotion ? [1, 1, 1] : [1, 0.98, 1],
-  );
 
   return (
     <section
@@ -132,62 +95,47 @@ export function GramsHero() {
       className="relative w-full"
       style={{ height: "300vh" }}
     >
-      <motion.div
+      <div
         data-cursor="scroll"
-        style={{ scale: snapScale, willChange: "transform" }}
-        className="sticky top-0 h-screen w-full origin-center overflow-hidden transform-gpu"
+        className="sticky top-0 h-screen w-full overflow-hidden bg-[#050b08]"
       >
-        {/* Dynamic mesh background — twin radial gradients slowly drift with scroll */}
+        {/* Mesh background — oversized static gradients, drifted with transforms */}
         <motion.div
           aria-hidden
-          className="absolute inset-0"
+          className="absolute -inset-[12%] will-change-transform"
           style={{
+            x: meshX,
+            y: meshY,
             background: `
-              radial-gradient(120% 80% at var(--mx) var(--my), #1f3d2d 0%, #0f2119 48%, #050b08 100%),
-              radial-gradient(60% 50% at 80% 90%, rgba(120, 90, 55, 0.35), transparent 70%)
+              radial-gradient(60% 50% at 80% 90%, rgba(120, 90, 55, 0.35), transparent 70%),
+              radial-gradient(120% 80% at 50% 22%, #1f3d2d 0%, #0f2119 48%, #050b08 100%)
             `,
-            // @ts-expect-error CSS variables driven by motion values
-            "--mx": meshX,
-            "--my": meshY,
-            backgroundBlendMode: "screen",
           }}
         />
 
-        {/* Tracking spotlight — a soft radial that follows the pouch as it moves. */}
+        {/* Tracking spotlight — follows the pouch as it drifts up. */}
         <motion.div
           aria-hidden
-          className="pointer-events-none absolute inset-0 mix-blend-screen"
+          className="pointer-events-none absolute inset-0 will-change-transform"
           style={{
-            background: `radial-gradient(38% 46% at 50% var(--sy), rgba(233,216,180,0.28), rgba(233,216,180,0.08) 45%, transparent 72%)`,
-            // @ts-expect-error CSS var driven by motion value
-            "--sy": spotY,
+            y: spotY,
+            background:
+              "radial-gradient(38% 46% at 50% 50%, rgba(233,216,180,0.16), rgba(233,216,180,0.05) 45%, transparent 72%)",
           }}
         />
 
-        {/* Grain texture */}
+        {/* Grain — pre-baked tile, no live SVG noise or blend mode */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.08] mix-blend-overlay"
-        >
-          <svg className="h-full w-full" xmlns="http://www.w3.org/2000/svg">
-            <filter id="grams-hero-noise">
-              <feTurbulence
-                type="fractalNoise"
-                baseFrequency="0.9"
-                numOctaves="2"
-                stitchTiles="stitch"
-              />
-              <feColorMatrix type="saturate" values="0" />
-            </filter>
-            <rect width="100%" height="100%" filter="url(#grams-hero-noise)" />
-          </svg>
-        </div>
+          className="pointer-events-none absolute inset-0 opacity-40"
+          style={{ backgroundImage: "url(/grain.png)", backgroundSize: "128px 128px" }}
+        />
 
         {/* Background marquee — huge whispered text drifting horizontally */}
         <div className="pointer-events-none absolute inset-0 z-[1] flex flex-col justify-between overflow-hidden py-[18vh]">
           <motion.div
             style={{ x: marqueeX }}
-            className="font-display whitespace-nowrap text-[18vw] font-bold uppercase leading-none tracking-tighter text-[#f6ecd8]"
+            className="font-display whitespace-nowrap text-[18vw] font-bold uppercase leading-none tracking-tighter text-[#f6ecd8] will-change-transform"
             aria-hidden
           >
             <span style={{ opacity: 0.025 }}>
@@ -196,7 +144,7 @@ export function GramsHero() {
           </motion.div>
           <motion.div
             style={{ x: marqueeXAlt }}
-            className="font-display whitespace-nowrap text-right text-[14vw] font-bold uppercase leading-none tracking-tighter text-[#e9d8b4]"
+            className="font-display whitespace-nowrap text-right text-[14vw] font-bold uppercase leading-none tracking-tighter text-[#e9d8b4] will-change-transform"
             aria-hidden
           >
             <span style={{ opacity: 0.02 }}>
@@ -209,13 +157,13 @@ export function GramsHero() {
         <motion.div
           aria-hidden
           style={{ scale: haloScale, opacity: haloOpacity }}
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[70vmin] w-[70vmin] -translate-x-1/2 -translate-y-1/2 rounded-full"
+          className="pointer-events-none absolute left-1/2 top-1/2 -ml-[45vmin] -mt-[45vmin] h-[90vmin] w-[90vmin] rounded-full will-change-transform"
         >
           <div
-            className="h-full w-full rounded-full blur-3xl"
+            className="h-full w-full rounded-full"
             style={{
               background:
-                "radial-gradient(closest-side, rgba(233,216,180,0.4), rgba(233,216,180,0.08) 55%, transparent 72%)",
+                "radial-gradient(closest-side, rgba(233,216,180,0.32), rgba(233,216,180,0.1) 40%, rgba(233,216,180,0.03) 65%, transparent 100%)",
             }}
           />
         </motion.div>
@@ -224,61 +172,45 @@ export function GramsHero() {
         <IngredientExplosion progress={p} travel={travel} />
 
         {/* ── Cinematic depth of field ─────────────────────────────────── */}
-        {/* Foreground: massive out-of-focus blobs that outrun the scroll. */}
+        {/* Foreground: massive soft blobs that outrun the scroll. */}
         <motion.div
           aria-hidden
-          style={{
-            x: fgLeftX,
-            y: fgLeftY,
-            rotate: fgLeftRot,
-            filter: "blur(28px)",
-            willChange: "transform",
-          }}
-          className="pointer-events-none absolute -left-[18vw] top-[8vh] z-[6] h-[62vmin] w-[62vmin]"
+          style={{ x: fgLeftX, y: fgLeftY }}
+          className="pointer-events-none absolute -left-[18vw] top-[8vh] z-[6] h-[70vmin] w-[70vmin] will-change-transform"
         >
           <div
             className="h-full w-full rounded-full"
             style={{
               background:
-                "radial-gradient(closest-side, rgba(139,176,138,0.55), rgba(46,88,60,0.25) 55%, transparent 78%)",
+                "radial-gradient(closest-side, rgba(139,176,138,0.42), rgba(46,88,60,0.2) 50%, rgba(46,88,60,0.06) 75%, transparent 100%)",
             }}
           />
         </motion.div>
 
         <motion.div
           aria-hidden
-          style={{
-            x: fgRightX,
-            y: fgRightY,
-            rotate: fgRightRot,
-            filter: "blur(34px)",
-            willChange: "transform",
-          }}
-          className="pointer-events-none absolute -right-[14vw] top-[38vh] z-[6] h-[48vmin] w-[48vmin]"
+          style={{ x: fgRightX, y: fgRightY }}
+          className="pointer-events-none absolute -right-[14vw] top-[38vh] z-[6] h-[56vmin] w-[56vmin] will-change-transform"
         >
           <div
             className="h-full w-full rounded-full"
             style={{
               background:
-                "radial-gradient(closest-side, rgba(201,179,129,0.55), rgba(120,90,55,0.22) 60%, transparent 80%)",
+                "radial-gradient(closest-side, rgba(201,179,129,0.42), rgba(120,90,55,0.18) 55%, rgba(120,90,55,0.05) 78%, transparent 100%)",
             }}
           />
         </motion.div>
 
         <motion.div
           aria-hidden
-          style={{
-            y: fgBottomY,
-            filter: "blur(40px)",
-            willChange: "transform",
-          }}
-          className="pointer-events-none absolute -bottom-[20vh] left-1/3 z-[6] h-[38vmin] w-[38vmin]"
+          style={{ y: fgBottomY }}
+          className="pointer-events-none absolute -bottom-[20vh] left-1/3 z-[6] h-[46vmin] w-[46vmin] will-change-transform"
         >
           <div
             className="h-full w-full rounded-full"
             style={{
               background:
-                "radial-gradient(closest-side, rgba(233,216,180,0.4), transparent 78%)",
+                "radial-gradient(closest-side, rgba(233,216,180,0.3), rgba(233,216,180,0.08) 60%, transparent 100%)",
             }}
           />
         </motion.div>
@@ -286,7 +218,7 @@ export function GramsHero() {
         {/* Headline (Phase 1) */}
         <motion.div
           style={{ opacity: headlineOpacity, y: headlineY, scale: headlineScale }}
-          className="pointer-events-none absolute inset-x-0 top-[14%] z-20 flex justify-center px-6 sm:top-[16%]"
+          className="pointer-events-none absolute inset-x-0 top-[14%] z-20 flex justify-center px-6 will-change-transform sm:top-[16%]"
         >
           <h1 className="font-display max-w-[14ch] text-center text-[clamp(2.5rem,7.5vw,6.5rem)] font-semibold leading-[0.95] tracking-[-0.02em] text-[#f6ecd8]">
             Snack like <span className="italic text-[#e9d8b4]">nature</span>{" "}
@@ -298,34 +230,46 @@ export function GramsHero() {
         <ValueCards progress={p} isMobile={isMobile} />
 
         {/* Floating quality seals (Phase 2/3) */}
-        <QualitySeals progress={p} isMobile={isMobile} seedTilt={seedTilt} />
+        <QualitySeals progress={p} isMobile={isMobile} />
 
-        {/* Central pouch — inside the sticky stage, never overflows */}
+        {/* Central pouch. No will-change here on purpose: the pouch scales up
+            past 1x, and a pre-promoted layer would be stretched (blurry)
+            instead of re-drawn crisp. Without filters, re-drawing it is cheap. */}
         <motion.div
           data-cursor="lens"
           style={{
             scale: pouchScale,
             opacity: pouchOpacity,
             y: pouchY,
-            skewX: pouchSkewX,
-            rotate: pouchVelTilt,
-            filter: pouchFilter,
-            transformOrigin: "center center",
-            willChange: "transform",
           }}
-          className="absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 transform-gpu will-change-transform"
+          className="absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2"
         >
-          {/* Inner rotation wraps a scroll-driven tilt + an infinite gentle sway. */}
+          {/* Contact shadow — a gradient, not a drop-shadow filter */}
+          <motion.div
+            aria-hidden
+            style={{ opacity: shadowOpacity }}
+            className="pointer-events-none absolute left-1/2 top-[88%] -z-10 h-[18%] w-[80%] -translate-x-1/2 rounded-[50%]"
+          >
+            <div
+              className="h-full w-full rounded-[50%]"
+              style={{
+                background:
+                  "radial-gradient(closest-side, rgba(0,0,0,0.75), rgba(0,0,0,0.35) 55%, transparent 100%)",
+              }}
+            />
+          </motion.div>
           <motion.div style={{ rotate: pouchScrollRotate }}>
             <motion.img
               src={brazilAsset}
               alt="Grams premium pouch"
               draggable={false}
+              decoding="async"
+              fetchPriority="high"
               className="pointer-events-none block h-auto w-[min(52vmin,480px)] select-none"
               animate={
                 prefersReducedMotion
                   ? undefined
-                  : { rotate: [-5, 5, -5], scale: [1, 1.02, 1] }
+                  : { rotate: [-4, 4, -4], y: [0, -10, 0] }
               }
               transition={{
                 duration: 9,
@@ -339,7 +283,7 @@ export function GramsHero() {
         {/* Subtext (Phase 1) */}
         <motion.div
           style={{ opacity: subOpacity, y: subY }}
-          className="absolute inset-x-0 bottom-[14%] z-20 flex flex-col items-center gap-4 px-6 text-center sm:bottom-[12%]"
+          className="absolute inset-x-0 bottom-[14%] z-20 flex flex-col items-center gap-4 px-6 text-center will-change-transform sm:bottom-[12%]"
         >
           <p className="font-sans max-w-[42ch] text-sm leading-relaxed text-[#f6ecd8]/70 sm:text-base">
             Wild-harvested nuts, organic seeds, and sun-dried fruit —
@@ -363,16 +307,14 @@ export function GramsHero() {
         <motion.div
           aria-hidden
           style={{ opacity: handoffOpacity }}
-          className="pointer-events-none absolute inset-0 z-40"
-        >
-          <div className="absolute inset-x-0 bottom-0 h-full bg-gradient-to-b from-transparent via-black/40 to-black" />
-        </motion.div>
+          className="pointer-events-none absolute inset-0 z-40 bg-gradient-to-b from-transparent via-black/40 to-black"
+        />
 
         {/* Implosion — contracts the vignette into the pouch's exit point. */}
         <motion.div
           aria-hidden
           style={{ scale: implodeScale, opacity: implodeOpacity }}
-          className="pointer-events-none absolute left-1/2 top-1/2 z-[45] -ml-[50vmax] -mt-[50vmax] h-[100vmax] w-[100vmax] origin-center rounded-full"
+          className="pointer-events-none absolute left-1/2 top-1/2 z-[45] -ml-[50vmax] -mt-[50vmax] h-[100vmax] w-[100vmax] origin-center rounded-full will-change-transform"
         >
           <div
             className="h-full w-full rounded-full"
@@ -382,7 +324,7 @@ export function GramsHero() {
             }}
           />
         </motion.div>
-      </motion.div>
+      </div>
     </section>
   );
 }
@@ -476,11 +418,9 @@ const SEALS: Seal[] = [
 function QualitySeals({
   progress,
   isMobile,
-  seedTilt,
 }: {
   progress: MotionValue<number>;
   isMobile: boolean;
-  seedTilt: MotionValue<number>;
 }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-20">
@@ -491,7 +431,6 @@ function QualitySeals({
           index={i}
           progress={progress}
           isMobile={isMobile}
-          seedTilt={seedTilt}
         />
       ))}
     </div>
@@ -503,13 +442,11 @@ function QualitySeal({
   index,
   progress,
   isMobile,
-  seedTilt,
 }: {
   seal: Seal;
   index: number;
   progress: MotionValue<number>;
   isMobile: boolean;
-  seedTilt: MotionValue<number>;
 }) {
   const start = 0.34 + index * 0.05;
   const settle = start + 0.06;
@@ -543,14 +480,14 @@ function QualitySeal({
 
   return (
     <motion.div
-      style={{ opacity, scale, y, rotate: seedTilt }}
-      className={`absolute ${seal.offsetY} ${sideClass}`}
+      style={{ opacity, scale, y }}
+      className={`absolute ${seal.offsetY} ${sideClass} will-change-transform`}
     >
       <div
-        className="flex h-[92px] w-[92px] flex-col items-center justify-center rounded-full border text-center backdrop-blur-md"
+        className="flex h-[92px] w-[92px] flex-col items-center justify-center rounded-full border text-center"
         style={{
           borderColor: `${seal.hue}66`,
-          background: `radial-gradient(circle at 30% 30%, ${seal.hue}33, ${seal.hue}0a 70%)`,
+          background: `radial-gradient(circle at 30% 30%, ${seal.hue}3d, rgba(10,24,17,0.82) 70%)`,
           boxShadow: `0 10px 30px -10px ${seal.hue}55, inset 0 0 0 1px ${seal.hue}22`,
         }}
       >
@@ -616,7 +553,7 @@ function ValueCard({
   return (
     <motion.div
       style={{ opacity, x, y, scale }}
-      className={`absolute ${card.offsetY} ${sideClass} w-[min(80vw,300px)] rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-xl`}
+      className={`absolute ${card.offsetY} ${sideClass} w-[min(80vw,300px)] rounded-2xl border border-white/15 bg-[#14271d]/85 p-5 shadow-[0_20px_40px_-20px_rgba(0,0,0,0.6)] will-change-transform`}
     >
       <div className="flex items-start gap-3">
         <span
@@ -709,9 +646,8 @@ function Particle({
         width: particle.size,
         height: particle.size,
         background: `radial-gradient(circle at 30% 30%, ${particle.hue}, ${particle.hue}00 70%)`,
-        filter: `blur(${particle.blur}px)`,
       }}
-      className="absolute left-1/2 top-1/2 -ml-[1px] -mt-[1px] block rounded-full"
+      className="absolute left-1/2 top-1/2 -ml-[1px] -mt-[1px] block rounded-full will-change-transform"
     />
   );
 }

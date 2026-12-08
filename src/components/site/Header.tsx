@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth-store";
 import { cn } from "@/lib/utils";
 import { useIntroActive } from "@/lib/intro-visibility";
 
-import gramsLogo from "@/assets/Grams-logo.png";
+import gramsLogo from "@/assets/Grams-logo.webp";
 
 const nav = [
   { to: "/", label: "Home" },

@@ -8,11 +8,11 @@ import {
   type MotionValue,
 } from "framer-motion";
 
-import brazilAsset from "@/assets/products/Hazelnuts F.png";
-import chiaAsset from "@/assets/products/Pumpkin Seeds F.png";
-import kiwiAsset from "@/assets/products/Dried Kiwi F.png";
-import prunesAsset from "@/assets/products/Dreid Mango F.png";
-import raisinsAsset from "@/assets/products/Dried Cranberry F.png";
+import brazilAsset from "@/assets/products/Hazelnuts F.webp";
+import chiaAsset from "@/assets/products/Pumpkin Seeds F.webp";
+import kiwiAsset from "@/assets/products/Dried Kiwi F.webp";
+import prunesAsset from "@/assets/products/Dreid Mango F.webp";
+import raisinsAsset from "@/assets/products/Dried Cranberry F.webp";
 import { ParticleBurst } from "./ParticleBurst";
 import { IngredientHalo } from "./IngredientHalo";
 import { getLenis } from "@/lib/smooth-scroll";
@@ -127,15 +127,10 @@ export function GramsSlider() {
     offset: ["start start", "end end"],
   });
 
-  const sp = useSpring(scrollYProgress, {
-    stiffness: 110,
-    damping: 28,
-    mass: 0.4,
-    restDelta: 0.0005,
-  });
-
-  // Position along the slide sequence, 0 → N.
-  const t = useTransform(sp, (v) => v * N);
+  // Position along the slide sequence, 0 → N. Read straight from the
+  // (Lenis-smoothed) scroll position — no extra spring, so the slides track
+  // the scroll instead of trailing behind it.
+  const t = useTransform(scrollYProgress, (v) => v * N);
 
   const lastIndex = useRef(0);
   useEffect(() => {
@@ -219,35 +214,21 @@ export function GramsSlider() {
           <BgLayer key={`bg-${i}`} s={s} i={i} t={t} />
         ))}
 
-        {/* Grain / vignette */}
+        {/* Vignette (normal blending — blend modes re-composite every frame) */}
         <div
-          className="pointer-events-none absolute inset-0 opacity-40 mix-blend-overlay"
+          className="pointer-events-none absolute inset-0 opacity-50"
           style={{
             background:
               "radial-gradient(80% 60% at 50% 50%, transparent 40%, rgba(0,0,0,0.55) 100%)",
           }}
         />
 
-        {/* Subtle noise grain (desktop only — expensive on mobile GPUs) */}
-        {!isMobile && (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 opacity-[0.06] mix-blend-overlay"
-          >
-            <svg className="h-full w-full" xmlns="http://www.w3.org/2000/svg">
-              <filter id="grams-slider-noise">
-                <feTurbulence
-                  type="fractalNoise"
-                  baseFrequency="0.9"
-                  numOctaves="2"
-                  stitchTiles="stitch"
-                />
-                <feColorMatrix type="saturate" values="0" />
-              </filter>
-              <rect width="100%" height="100%" filter="url(#grams-slider-noise)" />
-            </svg>
-          </div>
-        )}
+        {/* Grain — pre-baked tile */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-30"
+          style={{ backgroundImage: "url(/grain.png)", backgroundSize: "128px 128px" }}
+        />
 
         {/* Ingredient halo — mid/background layers (behind product) */}
         {!isMobile && (
@@ -387,6 +368,12 @@ function useSlideOpacity(t: MotionValue<number>, i: number) {
   return useTransform(t, [i - 0.55, i + 0.12, i + 0.88, i + 1.55], [0, 1, 1, 0]);
 }
 
+/** Layers that are fully transparent are taken out of rendering entirely, so
+ *  only the current slide and its neighbour cost anything to composite. */
+function useHiddenWhenClear(opacity: MotionValue<number>) {
+  return useTransform(opacity, (v) => (v < 0.005 ? "hidden" : "visible"));
+}
+
 /** Tight window for legible content (headlines, giant word): the outgoing slide
  *  is fully gone before the incoming one starts, so text never overlaps. */
 function useCrispOpacity(t: MotionValue<number>, i: number) {
@@ -399,12 +386,14 @@ function useCrispOpacity(t: MotionValue<number>, i: number) {
 
 function BgLayer({ s, i, t }: { s: Slide; i: number; t: MotionValue<number> }) {
   const opacity = useSlideOpacity(t, i);
+  const visibility = useHiddenWhenClear(opacity);
   return (
     <motion.div
       aria-hidden
-      className="absolute inset-0 transform-gpu"
+      className="absolute inset-0"
       style={{
         opacity,
+        visibility,
         background: `radial-gradient(120% 80% at 20% 30%, ${s.soft}55 0%, ${s.bg} 55%, ${s.bg} 100%)`,
       }}
     />
@@ -413,13 +402,15 @@ function BgLayer({ s, i, t }: { s: Slide; i: number; t: MotionValue<number> }) {
 
 function SpotLayer({ s, i, t }: { s: Slide; i: number; t: MotionValue<number> }) {
   const opacity = useSlideOpacity(t, i);
+  const visibility = useHiddenWhenClear(opacity);
   return (
     <motion.div
       aria-hidden
-      className="pointer-events-none absolute inset-0 z-[3] transform-gpu mix-blend-screen"
+      className="pointer-events-none absolute inset-0 z-[3]"
       style={{
         opacity,
-        background: `radial-gradient(38% 46% at 30% 55%, ${s.soft}55, ${s.soft}11 45%, transparent 72%)`,
+        visibility,
+        background: `radial-gradient(38% 46% at 30% 55%, ${s.soft}40, ${s.soft}0d 45%, transparent 72%)`,
       }}
     />
   );
@@ -428,12 +419,13 @@ function SpotLayer({ s, i, t }: { s: Slide; i: number; t: MotionValue<number> })
 function WordLayer({ s, i, t }: { s: Slide; i: number; t: MotionValue<number> }) {
   const base = useCrispOpacity(t, i);
   const opacity = useTransform(base, (v) => v * 0.08);
+  const visibility = useHiddenWhenClear(base);
   const x = useTransform(t, [i - 0.6, i + 1.6], [80, -80]);
   return (
     <motion.div
       aria-hidden
-      className="pointer-events-none absolute inset-0 flex transform-gpu items-center justify-center overflow-hidden"
-      style={{ opacity, x }}
+      className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden will-change-transform"
+      style={{ opacity, x, visibility }}
     >
       <span
         className="font-display whitespace-nowrap text-[28vw] font-bold leading-none tracking-tighter md:text-[16vw]"
@@ -459,34 +451,50 @@ function ImageLayer({
   py: MotionValue<number>;
 }) {
   const opacity = useSlideOpacity(t, i);
+  const visibility = useHiddenWhenClear(opacity);
   const scale = useTransform(t, [i - 0.6, i + 0.5, i + 1.6], [0.82, 1, 0.82]);
   const rotate = useTransform(t, [i - 0.6, i + 0.5, i + 1.6], [10, 0, -10]);
   const shiftY = useTransform(t, [i - 0.6, i + 0.5, i + 1.6], [90, 0, -90]);
   const y = useTransform([py, shiftY] as const, ([a, b]: number[]) => a + b);
   return (
+    // No will-change: this layer scales up to 1x and should be re-drawn
+    // crisp, which is cheap now that the image carries no filter.
     <motion.div
-      className="absolute inset-0 flex transform-gpu items-center justify-center"
-      style={{ opacity, scale, rotate, x: px, y, willChange: "transform, opacity" }}
+      className="absolute inset-0 flex items-center justify-center"
+      style={{ opacity, scale, rotate, x: px, y, visibility }}
       data-cursor="lens"
     >
-      <img
-        src={s.image}
-        alt={s.title}
-        loading={i === 0 ? "eager" : "lazy"}
-        className="h-[40svh] w-auto max-w-none select-none object-contain drop-shadow-[0_40px_60px_rgba(0,0,0,0.55)] md:h-[74vh]"
-        draggable={false}
-      />
+      <div className="relative">
+        {/* Contact shadow — gradient instead of a drop-shadow filter */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute left-1/2 top-[86%] h-[16%] w-[78%] -translate-x-1/2 rounded-[50%]"
+          style={{
+            background:
+              "radial-gradient(closest-side, rgba(0,0,0,0.6), rgba(0,0,0,0.25) 55%, transparent 100%)",
+          }}
+        />
+        <img
+          src={s.image}
+          alt={s.title}
+          loading={i < 2 ? "eager" : "lazy"}
+          decoding="async"
+          className="relative h-[40svh] w-auto max-w-none select-none object-contain md:h-[74vh]"
+          draggable={false}
+        />
+      </div>
     </motion.div>
   );
 }
 
 function TextLayer({ s, i, t }: { s: Slide; i: number; t: MotionValue<number> }) {
   const opacity = useCrispOpacity(t, i);
+  const visibility = useHiddenWhenClear(opacity);
   const y = useTransform(t, [i - 0.3, i + 0.5, i + 1.3], [40, 0, -40]);
   return (
     <motion.div
-      className="absolute inset-0 flex transform-gpu flex-col justify-center"
-      style={{ opacity, y, color: s.ink, willChange: "transform, opacity" }}
+      className="absolute inset-0 flex flex-col justify-center will-change-transform"
+      style={{ opacity, y, visibility, color: s.ink }}
     >
       <p
         className="mb-3 text-[10px] uppercase tracking-[0.3em] md:mb-6 md:text-[11px] md:tracking-[0.35em]"
@@ -518,7 +526,7 @@ function Floater({ f, i, mx, my, accent, soft }: FloaterProps) {
   const ty = useTransform(my, (v) => v * f.depth);
   return (
     <motion.div
-      className="pointer-events-none absolute rounded-full"
+      className="pointer-events-none absolute rounded-full will-change-transform"
       style={{
         left: f.x,
         top: f.y,
@@ -526,8 +534,7 @@ function Floater({ f, i, mx, my, accent, soft }: FloaterProps) {
         height: f.size,
         x: tx,
         y: ty,
-        filter: `blur(${f.blur}px)`,
-        background: `radial-gradient(circle at 30% 30%, ${accent}cc, ${soft}44 60%, transparent 75%)`,
+        background: `radial-gradient(circle at 30% 30%, ${accent}aa, ${soft}33 55%, transparent 72%)`,
       }}
       initial={{ opacity: 0, scale: 0.6, rotate: f.rot - 20 }}
       animate={{ opacity: 0.9, scale: 1, rotate: f.rot }}
