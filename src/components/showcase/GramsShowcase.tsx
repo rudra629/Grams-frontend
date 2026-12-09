@@ -351,15 +351,11 @@ export function GramsShowcase() {
           </div>
         </div>
 
-        {/* ── HUD: counter, progress, ticks ───────────────────────────── */}
+        {/* ── HUD: progress line + product ticks ──────────────────────── */}
         <motion.div
           style={{ opacity: hudOpacity }}
           className="absolute right-5 top-[9svh] z-[70] flex flex-col items-end gap-3 md:right-[5vw] md:top-1/2 md:-translate-y-1/2"
         >
-          <div className="flex items-baseline gap-2 font-mono text-[#f6ecd8]">
-            <span className="text-4xl md:text-7xl tabular-nums leading-none">{String(active + 1).padStart(2, "0")}</span>
-            <span className="text-xs md:text-sm text-[#f6ecd8]/40">/ {String(N).padStart(2, "0")}</span>
-          </div>
           <div className="h-px w-24 md:w-40 bg-[#f6ecd8]/15 overflow-hidden">
             <motion.div className="h-full origin-left bg-[#e9d8b4]" style={{ scaleX: progressScale }} />
           </div>
