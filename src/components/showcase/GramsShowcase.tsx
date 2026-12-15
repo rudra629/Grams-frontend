@@ -207,10 +207,10 @@ export function GramsShowcase() {
     <section
       ref={sectionRef}
       aria-label="Grams — meet the range"
-      className="relative w-full"
+      className="relative w-full bg-[#06100b]"
       style={{ height: isMobile ? "780svh" : "720vh" }}
     >
-      <div className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#06100b]">
+      <div className="sticky top-0 h-[100svh] supports-[height:100lvh]:h-[100lvh] w-full overflow-hidden bg-[#06100b]">
         {/* ── Backgrounds ─────────────────────────────────────────────── */}
         <motion.div
           aria-hidden
@@ -262,7 +262,7 @@ export function GramsShowcase() {
 
         <motion.div
           style={{ opacity: hintFade }}
-          className="pointer-events-none absolute inset-x-0 bottom-[12svh] z-[60] flex flex-col items-center gap-3 px-6 text-center md:bottom-[10vh]"
+          className="pointer-events-none absolute inset-x-0 bottom-[calc(12svh+var(--ui-bar))] z-[60] flex flex-col items-center gap-3 px-6 text-center md:bottom-[10vh]"
         >
           <motion.span
             initial={{ opacity: 0 }}
@@ -339,11 +339,11 @@ export function GramsShowcase() {
         <motion.div
           aria-hidden
           style={{ opacity: hudOpacity }}
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-[65] h-[45svh] bg-gradient-to-t from-black/70 via-black/35 to-transparent md:hidden"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[65] h-[calc(45svh+var(--ui-bar))] bg-gradient-to-t from-black/70 via-black/35 to-transparent md:hidden"
         />
 
         {/* ── Product copy ────────────────────────────────────────────── */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-[7svh] z-[70] px-5 md:bottom-auto md:left-[5vw] md:right-auto md:top-1/2 md:w-[min(30vw,420px)] md:-translate-y-1/2 md:px-0">
+        <div className="pointer-events-none absolute inset-x-0 bottom-[calc(7svh+var(--ui-bar))] z-[70] px-5 md:bottom-auto md:left-[5vw] md:right-auto md:top-1/2 md:w-[min(30vw,420px)] md:-translate-y-1/2 md:px-0">
           <div className="relative h-[24svh] md:h-[46vh]">
             {ITEMS.map((it, i) => (
               <Copy key={it.slug} item={it} i={i} spin={spin} open={open} exit={exit} isMobile={isMobile} />
