@@ -37,6 +37,8 @@ export function Header() {
 
 
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // The Crunch "coming soon" page keeps only the logo — no shop navigation.
+  const isCrunch = pathname.startsWith("/crunch");
   const cartRef = useRef<HTMLAnchorElement>(null);
 
   // Compact header once the page has scrolled a little.
@@ -66,9 +68,11 @@ export function Header() {
 
   return (
     <>
-      <div className={cn("site-chrome transition-all duration-500 ease-out", introActive && "is-hidden")}>
-        <AnnouncementBar />
-      </div>
+      {!isCrunch && (
+        <div className={cn("site-chrome transition-all duration-500 ease-out", introActive && "is-hidden")}>
+          <AnnouncementBar />
+        </div>
+      )}
       <header
         className={cn(
           "site-chrome sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow,transform,opacity] duration-500 ease-out",
@@ -93,6 +97,7 @@ export function Header() {
             />
           </Link>
 
+          {!isCrunch && (<>
           <nav className="hidden md:flex items-center gap-9 text-sm font-medium">
             {nav.map((n) => (
               <Link
@@ -137,6 +142,7 @@ export function Header() {
               <X className={`w-5 h-5 absolute transition-all duration-300 ${open ? "opacity-100 rotate-0 scale-100" : "opacity-0 -rotate-90 scale-75"}`} />
             </button>
           </div>
+          </>)}
         </div>
 
         <div
