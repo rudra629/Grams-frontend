@@ -31,7 +31,7 @@ function chromeOffset() {
   return header ? Math.round(header.getBoundingClientRect().height) : 0;
 }
 
-function homeStartTop() {
+export function homeStartTop() {
   const el = document.getElementById(HOME_START_ID);
   if (!el) return 0;
   return Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - chromeOffset()));
