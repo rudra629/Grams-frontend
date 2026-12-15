@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MessageCircle, X, Send, Sparkles } from "lucide-react";
 import { useSite } from "@/lib/site-store";
+import { useFooterDock } from "@/lib/use-footer-dock";
 import { useCart } from "@/lib/cart-store";
 import { flyToCart } from "@/lib/fly-to-cart";
 import { HEALTH_ISSUES, matchIssue, type HealthIssue } from "@/lib/health-map";
@@ -15,6 +16,7 @@ type Msg =
 export function HealthChat() {
   const { allProducts, t } = useSite();
   const [open, setOpen] = useState(false);
+  const docked = useFooterDock();
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Msg[]>([
     { role: "bot", kind: "text", text: t("chat.greeting") },
@@ -78,14 +80,20 @@ export function HealthChat() {
       <button
         onClick={() => setOpen(true)}
         aria-label="Open Grams health assistant"
-        className="fixed bottom-4 left-4 md:bottom-6 md:left-6 z-40 group inline-flex items-center gap-0 md:gap-2 rounded-full p-3 md:px-5 md:py-3.5 text-xs md:text-sm font-semibold bg-cream text-forest-deep shadow-[0_10px_30px_rgba(0,0,0,0.35)] hover:shadow-[0_16px_40px_rgba(212,162,76,0.4)] transition-all hover:-translate-y-0.5"
+        className={`fixed bottom-4 left-4 md:bottom-6 md:left-6 z-40 group inline-flex items-center rounded-full p-3 text-xs md:text-sm font-semibold bg-cream text-forest-deep shadow-[0_10px_30px_rgba(0,0,0,0.35)] hover:shadow-[0_16px_40px_rgba(212,162,76,0.4)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 ${
+          docked ? "md:p-3.5 md:hover:px-5 md:focus-visible:px-5" : "md:px-5 md:py-3.5"
+        }`}
         style={{ display: open ? "none" : undefined }}
       >
         <span className="relative grid place-items-center w-6 h-6 rounded-full bg-forest-deep text-gold">
           <Sparkles className="w-3.5 h-3.5" />
           <span className="absolute inset-0 rounded-full ring-2 ring-gold/50 animate-ping" />
         </span>
-        <span className="hidden md:inline">{t("chat.trigger")}</span>
+        <span className={`dock-label hidden md:grid ${docked ? "is-docked" : ""}`}>
+          <span>
+            <span className="block whitespace-nowrap pl-2">{t("chat.trigger")}</span>
+          </span>
+        </span>
       </button>
 
       {/* Panel */}

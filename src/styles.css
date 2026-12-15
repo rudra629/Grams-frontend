@@ -802,3 +802,24 @@ details[open]::details-content { block-size: auto; }
 @supports (height: 100lvh) {
   :root { --ui-bar: calc(100lvh - 100svh); }
 }
+
+/* ============ Floating buttons fold to an icon over the footer ============
+   .dock-label wraps a button's text. Docked, its grid column collapses to 0
+   so the pill shrinks to a circle; hover / keyboard focus re-opens it. */
+.dock-label {
+  display: grid;
+  grid-template-columns: 1fr;
+  opacity: 1;
+  transition: grid-template-columns 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.35s ease;
+}
+.dock-label > span { min-width: 0; overflow: hidden; }
+.dock-label.is-docked { grid-template-columns: 0fr; opacity: 0; }
+@media (hover: hover) {
+  .group:hover .dock-label.is-docked { grid-template-columns: 1fr; opacity: 1; }
+}
+.group:focus-visible .dock-label.is-docked,
+.group:has(:focus-visible) .dock-label.is-docked { grid-template-columns: 1fr; opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .dock-label { transition: none; }
+}
