@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { Zap, Coffee, ArrowRight } from "lucide-react";
+import { useFooterDock } from "@/lib/use-footer-dock";
 import { getLenis } from "@/lib/smooth-scroll";
 
 const RETURN_KEY = "grams:before-crunch";
@@ -33,6 +34,7 @@ export function ModeToggle() {
   const [stage, setStage] = useState<Stage>(null);
   const busy = useRef(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const docked = useFooterDock();
 
   useEffect(() => {
     const onChat = (e: Event) => setChatOpen(Boolean((e as CustomEvent).detail?.open));
@@ -136,11 +138,13 @@ export function ModeToggle() {
           aria-label={isCrunch ? "Enter Cozy Mode" : "Enter Crunch Mode"}
           className={[
             "relative overflow-hidden rounded-full backdrop-blur-md",
-            "inline-flex items-center justify-center gap-2",
-            "px-5 py-3 sm:px-6 sm:py-3.5",
+            "inline-flex items-center justify-center",
+            docked
+              ? "p-3 sm:p-3.5 group-hover:px-5 group-hover:py-3 sm:group-hover:px-6 sm:group-hover:py-3.5 focus-visible:px-5 sm:focus-visible:px-6"
+              : "px-5 py-3 sm:px-6 sm:py-3.5",
             "text-[11px] sm:text-xs font-semibold uppercase tracking-widest",
             "shadow-[0_8px_30px_-8px_rgba(0,0,0,0.25)]",
-            "transition-all duration-300 ease-out",
+            "transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
             "hover:scale-[1.02] active:scale-95",
             "focus-visible:outline-none",
             surfaceClass,
@@ -155,8 +159,14 @@ export function ModeToggle() {
           ) : (
             <Zap className="mt-icon mt-zap relative w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-500 group-hover:rotate-12" />
           )}
-          <span className="relative">{isCrunch ? "Enter Cozy Mode" : "Enter Crunch Mode"}</span>
-          <ArrowRight className="relative w-3.5 h-3.5 sm:w-4 sm:h-4 -ml-0.5 opacity-0 -translate-x-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-x-0" />
+          <span className={`dock-label relative ${docked ? "is-docked" : ""}`}>
+            <span>
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap pl-2">
+                {isCrunch ? "Enter Cozy Mode" : "Enter Crunch Mode"}
+                <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 opacity-0 -translate-x-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-x-0" />
+              </span>
+            </span>
+          </span>
         </button>
       </div>
 
