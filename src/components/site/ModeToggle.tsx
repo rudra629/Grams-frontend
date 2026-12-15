@@ -3,6 +3,12 @@ import { useRouter, useRouterState } from "@tanstack/react-router";
 import { Zap, Coffee, ArrowRight } from "lucide-react";
 import { useFooterDock } from "@/lib/use-footer-dock";
 import { getLenis } from "@/lib/smooth-scroll";
+import {
+  HOME_START_ID,
+  homeStartTop,
+  markIntroSeen,
+  scrollToHomeStart,
+} from "@/components/site/IntroSequence";
 
 const RETURN_KEY = "grams:before-crunch";
 // Curtain timings (keep in sync with the .curtain-* rules in styles.css)
@@ -24,6 +30,32 @@ const waitForPath = (path: string, timeout: number) =>
   });
 const nextPaint = () =>
   new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+
+/**
+ * Coming back to "/" from Crunch: park the page on the home hero *while the
+ * curtain is still closed*, so it opens straight onto the hero instead of
+ * flashing the intro and then jumping. Re-applies the jump every frame until
+ * the position has held for a few frames (layout, fonts and the intro's
+ * header offset settle in that time), capped so the curtain always reopens.
+ */
+async function settleOnHomeHero(timeout = 1500) {
+  const started = performance.now();
+  let steady = 0;
+  let lastTarget = -1;
+  while (performance.now() - started < timeout) {
+    if (document.getElementById(HOME_START_ID)) {
+      scrollToHomeStart(true);
+      await new Promise<void>((r) => requestAnimationFrame(() => r()));
+      const target = homeStartTop();
+      const onIt = target > 0 && Math.abs(window.scrollY - target) < 2;
+      steady = onIt && target === lastTarget ? steady + 1 : 0;
+      lastTarget = target;
+      if (steady >= 4) return;
+    } else {
+      await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    }
+  }
+}
 
 type Stage = { to: "crunch" | "cozy"; phase: "in" | "out" } | null;
 
@@ -81,10 +113,15 @@ export function ModeToggle() {
       // Don't rely on navigate()'s promise alone — it can stay pending after
       // the page has already switched. Continue as soon as the new route is
       // in the address bar, with a hard cap so the curtain always reopens.
+      const toHome = dest.split("?")[0] === "/";
+      // Returning home skips the intro: mark it seen before home mounts, so
+      // every landing handler aims for the hero rather than the top.
+      if (toHome) markIntroSeen();
       const nav = router.navigate({ href: dest }).catch(() => undefined);
       await Promise.race([nav, waitForPath(dest, 2500)]);
-      // New page starts at its top (home handles its own hero landing).
-      if (dest !== "/") {
+      if (toHome) {
+        await settleOnHomeHero();
+      } else {
         const lenis = getLenis();
         if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
         else window.scrollTo(0, 0);
