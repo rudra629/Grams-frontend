@@ -1,12 +1,11 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Search, ShoppingBag, User, Menu, X, Bell } from "lucide-react";
+import { Search, ShoppingBag, User, Menu, X, ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/lib/cart-store";
 import { useAuth } from "@/lib/auth-store";
 
 import { cn } from "@/lib/utils";
 import { useIntroActive } from "@/lib/intro-visibility";
-import { useCountdown } from "@/lib/crunch-launch";
 import { getLenis } from "@/lib/smooth-scroll";
 
 import gramsLogo from "@/assets/Grams-logo.webp";
@@ -179,11 +178,9 @@ export function Header() {
 }
 
 
-/** Right-hand side of the header on the Crunch "coming soon" page: a live
- *  status pill, a compact launch countdown and a jump to the sign-up form. */
+/** Right-hand side of the header on the Crunch "coming soon" page: a plain
+ *  way back to the shop and a jump to the sign-up form. */
 function CrunchHeaderBar() {
-  const { d, h, m, s, done } = useCountdown();
-  const pad = (n: number) => String(n).padStart(2, "0");
   const goNotify = () => {
     const el = document.getElementById("notify");
     if (!el) return;
@@ -193,39 +190,22 @@ function CrunchHeaderBar() {
     else window.scrollTo({ top, behavior: "smooth" });
   };
   return (
-    <>
-      <div className="hidden lg:flex items-center gap-2.5 rounded-full border border-[#ffb26b]/25 bg-[#ffb26b]/[0.06] px-4 py-2 text-[11px] uppercase tracking-[0.35em] text-[#fdf6e6]/80">
-        <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#ff7a3d] opacity-70" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-[#ff7a3d]" />
-        </span>
-        Crunch Series 001 · Coming soon
-      </div>
-
-      <div className="flex items-center gap-3 md:gap-5">
-        <div className="hidden sm:flex items-baseline gap-1.5 font-mono text-[#fdf6e6] tabular-nums" aria-label="Time until launch">
-          {done ? (
-            <span className="text-xs uppercase tracking-[0.3em] text-[#ffb26b]">Live now</span>
-          ) : (
-            <>
-              <span className="text-[10px] uppercase tracking-[0.3em] text-[#fdf6e6]/45 mr-1.5">Drops in</span>
-              <span className="text-sm md:text-base">{d}<span className="text-[#ffb26b]">d</span></span>
-              <span className="text-sm md:text-base">{pad(h)}<span className="text-[#ffb26b]">h</span></span>
-              <span className="text-sm md:text-base">{pad(m)}<span className="text-[#ffb26b]">m</span></span>
-              <span className="hidden md:inline text-base text-[#fdf6e6]/60">{pad(s)}<span className="text-[#ffb26b]">s</span></span>
-            </>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={goNotify}
-          style={{ color: "#1a0f08" }} /* crunch theme recolours header buttons */
-          className="group inline-flex items-center gap-2 rounded-full bg-[#ffb26b] px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.15em] text-[#1a0f08] transition-colors duration-300 hover:bg-[#ffd166]"
-        >
-          <Bell className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-[-14deg]" />
-          Notify me
-        </button>
-      </div>
-    </>
+    <nav aria-label="Crunch" className="flex items-center gap-2 sm:gap-6">
+      <Link
+        to="/shop"
+        className="group inline-flex items-center gap-1.5 text-sm text-[#fdf6e6]/70 transition-colors duration-300 hover:text-[#fdf6e6]"
+      >
+        <ArrowLeft className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-0.5" />
+        <span className="hidden sm:inline">Back to the shop</span>
+        <span className="sm:hidden">Shop</span>
+      </Link>
+      <button
+        type="button"
+        onClick={goNotify}
+        className="rounded-full border border-[#fdf6e6]/25 px-4 py-2 text-sm text-[#fdf6e6] transition-colors duration-300 hover:border-[#ffb26b] hover:text-[#ffb26b]"
+      >
+        Get notified
+      </button>
+    </nav>
   );
 }
