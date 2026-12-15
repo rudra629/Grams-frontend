@@ -1,12 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { Zap, Coffee, ArrowRight } from "lucide-react";
+import { getLenis } from "@/lib/smooth-scroll";
+
+const RETURN_KEY = "grams:before-crunch";
+// Curtain timings (keep in sync with the .curtain-* rules in styles.css)
+const CLOSE_MS = 640;
+const OPEN_MS = 760;
+const MIN_HOLD_MS = 520; // the "ENTERING CRUNCH" word is readable for at least this long
+
+const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+const nextPaint = () =>
+  new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+
+type Stage = { to: "crunch" | "cozy"; phase: "in" | "out" } | null;
 
 export function ModeToggle() {
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isCrunch = pathname.startsWith("/crunch");
-  const [phase, setPhase] = useState<"idle" | "playing">("idle");
+  const [stage, setStage] = useState<Stage>(null);
+  const busy = useRef(false);
   const [chatOpen, setChatOpen] = useState(false);
 
   useEffect(() => {
@@ -20,22 +34,62 @@ export function ModeToggle() {
     return () => document.documentElement.classList.remove("crunch-mode");
   }, [isCrunch]);
 
-
+  /**
+   * close curtain → (fully covered) navigate + wait for the new page to paint
+   * → open curtain. The page swap always happens behind a closed curtain, so
+   * there is never a half-rendered frame, whatever page you start from.
+   */
   const handleClick = async () => {
-    if (phase === "playing") return;
-    if (!isCrunch && pathname !== "/") {
-      await router.navigate({ to: "/" });
-      await new Promise((r) => setTimeout(r, 300));
+    if (busy.current) return;
+    busy.current = true;
+    const goingCrunch = !isCrunch;
+
+    let dest = "/crunch";
+    if (goingCrunch) {
+      try {
+        sessionStorage.setItem(RETURN_KEY, window.location.pathname + window.location.search);
+      } catch {
+        /* ignore */
+      }
+    } else {
+      try {
+        dest = sessionStorage.getItem(RETURN_KEY) || "/";
+      } catch {
+        dest = "/";
+      }
+      if (dest.startsWith("/crunch")) dest = "/";
     }
-    setPhase("playing");
-    window.setTimeout(() => {
-      router.navigate({ to: isCrunch ? "/" : "/crunch" });
-    }, 800);
-    window.setTimeout(() => setPhase("idle"), 1750);
+
+    try {
+      setStage({ to: goingCrunch ? "crunch" : "cozy", phase: "in" });
+      await wait(CLOSE_MS);
+      const coveredAt = performance.now();
+
+      try {
+        await router.navigate({ href: dest });
+      } catch {
+        /* fall through — still open the curtain */
+      }
+      // New page starts at its top (home handles its own hero landing).
+      if (dest !== "/") {
+        const lenis = getLenis();
+        if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
+        else window.scrollTo(0, 0);
+      }
+      await nextPaint();
+      const held = performance.now() - coveredAt;
+      if (held < MIN_HOLD_MS) await wait(MIN_HOLD_MS - held);
+
+      setStage((s) => (s ? { ...s, phase: "out" } : s));
+      await wait(OPEN_MS);
+    } finally {
+      setStage(null);
+      busy.current = false;
+    }
   };
 
-  const targetLabel = isCrunch ? "COZY" : "CRUNCH";
-  const targetSub = isCrunch ? "Welcome home" : "Turn it up";
+  const targetLabel = stage?.to === "cozy" ? "COZY" : "CRUNCH";
+  const targetSub = stage?.to === "cozy" ? "Welcome home" : "Turn it up";
 
   const surfaceClass = isCrunch
     ? "bg-white/15 hover:bg-white/25 text-cream"
@@ -46,15 +100,15 @@ export function ModeToggle() {
       <div
         className={`group fixed z-[60] right-[clamp(14px,3vw,28px)] bottom-[clamp(14px,3vw,28px)] inline-flex rounded-full transition-all duration-300 ease-out group-hover:scale-[1.02] ${chatOpen ? "opacity-0 translate-y-6 pointer-events-none" : "opacity-100 translate-y-0"}`}
       >
-        {/* Blurred glow layer — static, subtle at rest, brighter on hover */}
+        {/* Glow layer — the colours slowly orbit and the glow breathes */}
         <div
           aria-hidden
-          className="absolute -inset-1 rounded-full opacity-40 group-hover:opacity-75 transition-opacity duration-500 blur-md pointer-events-none bg-[conic-gradient(from_0deg,#4285F4_0%,#EA4335_25%,#FBBC05_50%,#34A853_75%,#4285F4_100%)]"
+          className="mt-spin mt-glow absolute -inset-1 rounded-full opacity-40 group-hover:opacity-75 transition-opacity duration-500 blur-md pointer-events-none"
         />
-        {/* Crisp border layer (ring only via mask) — always visible and static */}
+        {/* Crisp ring (border only via mask) — same colours, orbiting */}
         <div
           aria-hidden
-          className="absolute inset-0 rounded-full pointer-events-none bg-[conic-gradient(from_0deg,#4285F4_0%,#EA4335_25%,#FBBC05_50%,#34A853_75%,#4285F4_100%)]"
+          className="mt-spin absolute inset-0 rounded-full pointer-events-none"
           style={{
             padding: "2px",
             mask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
@@ -70,7 +124,7 @@ export function ModeToggle() {
           onClick={handleClick}
           aria-label={isCrunch ? "Enter Cozy Mode" : "Enter Crunch Mode"}
           className={[
-            "relative rounded-full backdrop-blur-md",
+            "relative overflow-hidden rounded-full backdrop-blur-md",
             "inline-flex items-center justify-center gap-2",
             "px-5 py-3 sm:px-6 sm:py-3.5",
             "text-[11px] sm:text-xs font-semibold uppercase tracking-widest",
@@ -81,25 +135,31 @@ export function ModeToggle() {
             surfaceClass,
           ].join(" ")}
         >
+          {/* light sheen that sweeps across now and then (and on hover) */}
+          <span aria-hidden className="mt-sheen pointer-events-none absolute inset-0 overflow-hidden rounded-full">
+            <span className="mt-sheen-bar" />
+          </span>
           {isCrunch ? (
-            <Coffee className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-500 group-hover:rotate-[-12deg]" />
+            <Coffee className="mt-icon relative w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-500 group-hover:rotate-[-12deg]" />
           ) : (
-            <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-500 group-hover:rotate-12" />
+            <Zap className="mt-icon mt-zap relative w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-500 group-hover:rotate-12" />
           )}
-          <span>{isCrunch ? "Enter Cozy Mode" : "Enter Crunch Mode"}</span>
-          <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 -ml-0.5 opacity-0 -translate-x-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-x-0" />
+          <span className="relative">{isCrunch ? "Enter Cozy Mode" : "Enter Crunch Mode"}</span>
+          <ArrowRight className="relative w-3.5 h-3.5 sm:w-4 sm:h-4 -ml-0.5 opacity-0 -translate-x-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-x-0" />
         </button>
       </div>
 
-      {phase === "playing" && (
-        <div className={`curtain-stage ${isCrunch ? "to-cozy" : "to-crunch"}`} aria-hidden>
+      {stage && (
+        <div
+          className={`curtain-stage ${stage.to === "cozy" ? "to-cozy" : "to-crunch"}`}
+          data-phase={stage.phase}
+          aria-hidden
+        >
           <div className="curtain curtain-top">
             <div className="curtain-grain" />
           </div>
-          <div className="curtain-bottom-wrap">
-            <div className="curtain curtain-bottom">
-              <div className="curtain-grain" />
-            </div>
+          <div className="curtain curtain-bottom">
+            <div className="curtain-grain" />
           </div>
           <div className="curtain-center">
             <div className="curtain-eyebrow">
@@ -109,7 +169,9 @@ export function ModeToggle() {
             </div>
             <div className="curtain-word" data-text={targetLabel}>
               {targetLabel.split("").map((c, i) => (
-                <span key={i} style={{ animationDelay: `${0.55 + i * 0.05}s` }}>{c}</span>
+                <span key={i} className="curtain-letter">
+                  <span style={{ animationDelay: `${0.22 + i * 0.045}s` }}>{c}</span>
+                </span>
               ))}
             </div>
             <div className="curtain-sub">{targetSub}</div>

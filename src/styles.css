@@ -345,47 +345,37 @@
 }
 
 
-/* ============ Cinematic Curtain Transition ============ */
+/* ============ Cinematic Curtain Transition ============
+   Driven by ModeToggle: data-phase="in" closes the curtains, the route swaps
+   behind them, data-phase="out" opens them once the new page has painted.
+   Only transform + opacity animate (compositor-only), so it stays smooth even
+   while the next page is rendering underneath. */
 .curtain-stage {
   position: fixed;
   inset: 0;
   z-index: 100;
-  pointer-events: none;
+  pointer-events: auto; /* swallow clicks while the scene changes */
   overflow: hidden;
 }
 .curtain {
   position: absolute;
   left: 0; right: 0;
-  height: 52%;
+  height: 50.5%;
   overflow: hidden;
   will-change: transform;
+  backface-visibility: hidden;
 }
-.curtain-top {
-  top: 0;
-  transform: translateY(-101%) scale(1.04);
-  transform-origin: center top;
-  animation: curtain-top 1.85s cubic-bezier(.78,0,.14,1) forwards;
-}
-.curtain-bottom-wrap { position: absolute; left: 0; right: 0; bottom: 0; height: 52%; }
-.curtain-bottom {
-  bottom: 0;
-  height: 100%;
-  transform: translateY(101%) scale(1.04);
-  transform-origin: center bottom;
-  animation: curtain-bottom 1.85s cubic-bezier(.78,0,.14,1) forwards;
-}
-@keyframes curtain-top {
-  0%   { transform: translateY(-101%) scale(1.04); }
-  32%  { transform: translateY(0) scale(1); }
-  62%  { transform: translateY(0) scale(1); }
-  100% { transform: translateY(-101%) scale(1.04); }
-}
-@keyframes curtain-bottom {
-  0%   { transform: translateY(101%) scale(1.04); }
-  32%  { transform: translateY(0) scale(1); }
-  62%  { transform: translateY(0) scale(1); }
-  100% { transform: translateY(101%) scale(1.04); }
-}
+.curtain-top    { top: 0;    transform: translateY(-101%); }
+.curtain-bottom { bottom: 0; transform: translateY(101%); }
+
+.curtain-stage[data-phase="in"] .curtain-top    { animation: curtain-top-in .64s cubic-bezier(.76,0,.24,1) forwards; }
+.curtain-stage[data-phase="in"] .curtain-bottom { animation: curtain-bottom-in .64s cubic-bezier(.76,0,.24,1) forwards; }
+.curtain-stage[data-phase="out"] .curtain-top    { animation: curtain-top-out .76s cubic-bezier(.76,0,.24,1) forwards; }
+.curtain-stage[data-phase="out"] .curtain-bottom { animation: curtain-bottom-out .76s cubic-bezier(.76,0,.24,1) forwards; }
+@keyframes curtain-top-in     { from { transform: translateY(-101%); } to { transform: translateY(0); } }
+@keyframes curtain-bottom-in  { from { transform: translateY(101%); }  to { transform: translateY(0); } }
+@keyframes curtain-top-out    { from { transform: translateY(0); } to { transform: translateY(-101%); } }
+@keyframes curtain-bottom-out { from { transform: translateY(0); } to { transform: translateY(101%); } }
 
 /* Destination themes on the curtain */
 .curtain-stage.to-crunch .curtain {
@@ -401,17 +391,16 @@
     linear-gradient(180deg, #f5ecd6 0%, #eadfc4 100%);
 }
 
+/* static dot texture — no blend mode */
 .curtain-grain {
   position: absolute; inset: 0;
-  background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(255,255,255,0.045) 1px, transparent 1px);
   background-size: 3px 3px;
-  mix-blend-mode: overlay;
   pointer-events: none;
 }
 .curtain-stage.to-cozy .curtain-grain {
   background-image: radial-gradient(rgba(0,0,0,0.04) 1px, transparent 1px);
 }
-
 
 /* Center kinetic type */
 .curtain-center {
@@ -423,14 +412,13 @@
   justify-content: center;
   gap: 14px;
   text-align: center;
-  opacity: 0;
-  animation: curtain-center 1.85s cubic-bezier(.78,0,.14,1) forwards;
+  will-change: transform, opacity;
 }
-@keyframes curtain-center {
-  0%, 28% { opacity: 0; transform: scale(.98); }
-  38%, 60% { opacity: 1; transform: scale(1); }
-  70%, 100% { opacity: 0; transform: scale(1.02); }
+.curtain-stage[data-phase="out"] .curtain-center {
+  animation: curtain-center-out .42s cubic-bezier(.4,0,1,1) forwards;
 }
+@keyframes curtain-center-out { to { opacity: 0; transform: translateY(-14px) scale(1.02); } }
+
 .curtain-eyebrow {
   display: inline-flex; align-items: center; gap: 14px;
   font-family: var(--font-sans);
@@ -439,11 +427,9 @@
   text-transform: uppercase;
   opacity: 0;
   transform: translateY(10px);
-  animation: eyebrow-in .55s cubic-bezier(.22,.61,.36,1) .42s forwards;
+  animation: eyebrow-in .5s cubic-bezier(.22,.61,.36,1) .18s forwards;
 }
-@keyframes eyebrow-in {
-  to { opacity: 1; transform: translateY(0); }
-}
+@keyframes eyebrow-in { to { opacity: 1; transform: translateY(0); } }
 .curtain-stage.to-crunch .curtain-eyebrow { color: #ffb26b; }
 .curtain-stage.to-cozy   .curtain-eyebrow { color: var(--forest-deep); }
 
@@ -456,23 +442,19 @@
   display: flex;
   gap: 0.02em;
 }
-.curtain-word span {
+/* each letter rises out of its own mask — transform only, no blur */
+.curtain-letter { display: inline-block; overflow: hidden; padding: 0 0.02em 0.08em; margin-bottom: -0.08em; }
+.curtain-letter > span {
   display: inline-block;
-  opacity: 0;
-  transform: translateY(55%) rotate(5deg);
-  filter: blur(6px);
-  animation: letter-in .65s cubic-bezier(.22,.61,.36,1) forwards;
+  transform: translateY(105%) rotate(6deg);
+  animation: letter-in .7s cubic-bezier(.16,1,.3,1) forwards;
+  will-change: transform;
 }
-@keyframes letter-in {
-  to { opacity: 1; transform: translateY(0) rotate(0); filter: blur(0); }
-}
-.curtain-stage.to-crunch .curtain-word {
-  color: #fdf6e6;
-  text-shadow: 0 0 50px rgba(255,178,107,0.28);
-}
-.curtain-stage.to-crunch .curtain-word span:nth-child(odd) { color: #ffb26b; }
+@keyframes letter-in { to { transform: translateY(0) rotate(0); } }
+.curtain-stage.to-crunch .curtain-word { color: #fdf6e6; }
+.curtain-stage.to-crunch .curtain-letter:nth-child(odd) > span { color: #ffb26b; }
 .curtain-stage.to-cozy .curtain-word { color: var(--forest-deep); }
-.curtain-stage.to-cozy .curtain-word span:nth-child(odd) { color: var(--gold); }
+.curtain-stage.to-cozy .curtain-letter:nth-child(odd) > span { color: var(--gold); }
 
 .curtain-sub {
   font-family: var(--font-display);
@@ -480,19 +462,58 @@
   font-size: clamp(14px, 1.6vw, 20px);
   opacity: 0;
   transform: translateY(8px);
-  animation: sub-in .55s cubic-bezier(.22,.61,.36,1) .58s forwards;
+  animation: sub-in .5s cubic-bezier(.22,.61,.36,1) .42s forwards;
 }
-@keyframes sub-in {
-  to { opacity: .7; transform: translateY(0); }
-}
+@keyframes sub-in { to { opacity: .7; transform: translateY(0); } }
 .curtain-stage.to-crunch .curtain-sub { color: #fdf6e6; }
 .curtain-stage.to-cozy   .curtain-sub { color: var(--forest-deep); }
 
 @media (prefers-reduced-motion: reduce) {
-  .curtain-top, .curtain-bottom { animation-duration: .3s; }
-  .curtain-word span { animation-duration: .01s; }
+  .curtain-stage[data-phase] .curtain-top,
+  .curtain-stage[data-phase] .curtain-bottom { animation-duration: .2s; }
+  .curtain-letter > span, .curtain-eyebrow, .curtain-sub { animation-duration: .01s; animation-delay: 0s; }
 }
 
+/* ============ Crunch / Cozy mode button ============
+   Same look as before; the colours now orbit around the ring, the glow
+   breathes at rest, and a sheen sweeps the glass now and then. */
+@property --mt-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.mt-spin {
+  background: conic-gradient(from var(--mt-angle), #4285F4 0%, #EA4335 25%, #FBBC05 50%, #34A853 75%, #4285F4 100%);
+  animation: mt-orbit 5s linear infinite;
+}
+.group:hover .mt-spin { animation-duration: 2.2s; }
+@keyframes mt-orbit { to { --mt-angle: 360deg; } }
+.group:not(:hover) .mt-glow { animation: mt-orbit 5s linear infinite, mt-breathe 3.4s ease-in-out infinite; }
+@keyframes mt-breathe { 0%, 100% { opacity: .32; } 50% { opacity: .62; } }
+
+.mt-sheen-bar {
+  position: absolute; top: -20%; bottom: -20%; left: 0;
+  width: 38%;
+  background: linear-gradient(100deg, transparent 0%, rgba(255,255,255,0.28) 50%, transparent 100%);
+  transform: translateX(-160%) skewX(-18deg);
+  animation: mt-sheen 6.5s cubic-bezier(.4,0,.2,1) 2s infinite;
+  will-change: transform;
+}
+.group:hover .mt-sheen-bar { animation: mt-sheen-hover .9s cubic-bezier(.4,0,.2,1) 1; }
+@keyframes mt-sheen {
+  0%, 78% { transform: translateX(-160%) skewX(-18deg); }
+  100%    { transform: translateX(360%)  skewX(-18deg); }
+}
+@keyframes mt-sheen-hover {
+  from { transform: translateX(-160%) skewX(-18deg); }
+  to   { transform: translateX(360%)  skewX(-18deg); }
+}
+.group:hover .mt-zap { animation: mt-zap .6s steps(2, jump-none) 2; }
+@keyframes mt-zap { 50% { opacity: .35; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mt-spin, .mt-glow, .mt-sheen-bar, .mt-zap { animation: none !important; }
+}
 
 /* ============ Crunch Mode Theme (opposite palette) ============ */
 .crunch-scope {
@@ -739,3 +760,36 @@ details[open]::details-content { block-size: auto; }
 .rv-w { display: inline-block; overflow: hidden; vertical-align: bottom;
   padding: 0 .08em .16em; margin: 0 -.08em -.16em; }
 .rv-wi { display: inline-block; will-change: transform; }
+
+/* Crunch footer: orange fill rising through the outlined "SOON." and a
+   seasoning bar that never quite finishes. Transform/clip only. */
+.crunch-fill, .crunch-fill-inner { will-change: transform; }
+.crunch-fill       { transform: translateY(100%);  animation: crunch-fill 6s cubic-bezier(.65,0,.35,1) infinite; }
+.crunch-fill-inner { transform: translateY(-100%); animation: crunch-fill-inner 6s cubic-bezier(.65,0,.35,1) infinite; }
+@keyframes crunch-fill {
+  0%, 100% { transform: translateY(100%); }
+  55% { transform: translateY(38%); }
+  80% { transform: translateY(30%); }
+}
+@keyframes crunch-fill-inner {
+  0%, 100% { transform: translateY(-100%); }
+  55% { transform: translateY(-38%); }
+  80% { transform: translateY(-30%); }
+}
+.crunch-progress {
+  width: 100%;
+  transform-origin: left;
+  transform: scaleX(.18);
+  animation: crunch-progress 7s cubic-bezier(.65,0,.35,1) infinite;
+}
+@keyframes crunch-progress {
+  0%   { transform: scaleX(.18); }
+  70%  { transform: scaleX(.82); }
+  85%  { transform: scaleX(.86); }
+  100% { transform: scaleX(.18); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crunch-fill { animation: none; transform: translateY(40%); }
+  .crunch-fill-inner { animation: none; transform: translateY(-40%); }
+  .crunch-progress { animation: none; transform: scaleX(.8); }
+}

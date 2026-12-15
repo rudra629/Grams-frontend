@@ -119,69 +119,143 @@ export function IntroSequence() {
     };
   }, []);
 
-  // Upward gate: scrolling up from inside the home page parks once at the top
-  // of the hero. Once parked (or if you are already sitting at the hero), the
-  // next upward gesture goes straight into the intro.
+  // Upward gate. Scrolling up through the home page always stops at the top
+  // of the hero. Only a *new* upward swipe — not the momentum tail of the one
+  // that arrived — continues up into the intro.
+  //
+  //   armed    below the hero: scrolling up is free until it would cross the
+  //            hero top, then the scroll is clamped there   → holding
+  //   holding  parked at the hero: every upward event of the arriving gesture
+  //            (trackpad / wheel inertia, the same finger drag) is swallowed
+  //            until a fresh gesture starts                  → free
+  //   free     at or above the hero: up goes into the intro; coming back
+  //            down past the hero re-arms the gate           → armed
   useEffect(() => {
-    let parked = window.scrollY <= homeStartTop() + 8;
-    let lastSettle = 0;
+    type GateState = "armed" | "holding" | "free";
+    let state: GateState = window.scrollY > homeStartTop() + 8 ? "armed" : "free";
+    let lastWheelAt = 0;
+    let lastWheelMag = 0;
+    let lastTouchEndAt = 0;
+    let touching = false;
+    let lastTouchY = 0;
 
-    const blockUp = (delta: number) => {
-      if (isProgrammatic()) return false;
+    const lenisNow = () => getLenis();
+    const parkAtHero = (smooth: boolean) => {
       const top = homeStartTop();
-      const y = window.scrollY;
-
-      // Far enough down the page — re-arm the park for the next trip up.
-      if (y > top + 220) {
-        parked = false;
-        return false;
+      const lenis = lenisNow();
+      if (lenis) {
+        if (smooth) lenis.scrollTo(top, { duration: 0.55, force: true });
+        else lenis.scrollTo(top, { immediate: true, force: true });
+      } else {
+        window.scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
       }
-      if (delta >= 0) return false;
-      // Already at (or above) the hero top: let the intro through.
-      if (y <= top + 8) {
-        parked = true;
-        return false;
-      }
-      if (parked) return false;
-
-      const now = performance.now();
-      const lenis = getLenis();
-      if (now - lastSettle > 260) {
-        lastSettle = now;
-        if (lenis) lenis.scrollTo(top, { duration: 0.6, force: true });
-        else window.scrollTo({ top, behavior: "smooth" });
-      }
-      parked = true;
-      return true;
+    };
+    const swallow = (e: Event) => {
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+    };
+    // Re-arm once the visitor is properly back inside the page.
+    const rearmIfDeep = () => {
+      if (window.scrollY > homeStartTop() + 160) state = "armed";
     };
 
     const onWheel = (e: WheelEvent) => {
-      if (blockUp(e.deltaY)) {
-        e.preventDefault();
-        e.stopPropagation();
+      if (isProgrammatic()) return;
+      const now = performance.now();
+      const gap = now - lastWheelAt;
+      const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1);
+      const mag = Math.abs(delta);
+      // A new gesture: a pause in the event stream, or a fresh swipe that
+      // re-accelerates while the previous one is still coasting.
+      const freshGesture = gap > 180 || (mag > 14 && mag > lastWheelMag * 1.8);
+      lastWheelAt = now;
+      lastWheelMag = mag;
+
+      rearmIfDeep();
+      if (delta >= 0) {
+        if (state === "holding") state = "armed";
+        return;
+      }
+
+      if (state === "holding") {
+        if (freshGesture) {
+          state = "free";
+          return;
+        }
+        swallow(e);
+        return;
+      }
+
+      if (state === "armed") {
+        const top = homeStartTop();
+        const lenis = lenisNow();
+        const mult = (lenis?.options as { wheelMultiplier?: number } | undefined)?.wheelMultiplier ?? 1;
+        const from = lenis ? lenis.targetScroll : window.scrollY;
+        if (from + delta * mult <= top + 2) {
+          swallow(e);
+          if (from > top + 2) parkAtHero(true);
+          state = "holding";
+        }
       }
     };
 
-    let startY = 0;
     const onTouchStart = (e: TouchEvent) => {
-      startY = e.touches[0].clientY;
+      touching = true;
+      lastTouchY = e.touches[0].clientY;
+      rearmIfDeep();
+      // Lifting the finger and swiping again is a new gesture.
+      if (state === "holding" && window.scrollY <= homeStartTop() + 8) state = "free";
     };
     const onTouchMove = (e: TouchEvent) => {
-      const dy = startY - e.touches[0].clientY;
-      if (Math.abs(dy) < 10) return;
-      if (blockUp(dy)) {
-        e.preventDefault();
-        e.stopPropagation();
+      const y = e.touches[0].clientY;
+      const delta = lastTouchY - y; // < 0 means scrolling up
+      lastTouchY = y;
+      if (isProgrammatic() || delta >= 0) return;
+      if (state === "holding") {
+        swallow(e);
+        return;
+      }
+      if (state === "armed" && window.scrollY + delta <= homeStartTop() + 2) {
+        swallow(e);
+        parkAtHero(false);
+        state = "holding";
+      }
+    };
+    const onTouchEnd = () => {
+      touching = false;
+      lastTouchEndAt = performance.now();
+    };
+
+    // Native touch momentum (after the finger lifts) can't be cancelled, so
+    // clamp it the moment it would cross the hero top.
+    const onScroll = () => {
+      if (isProgrammatic()) return;
+      const top = homeStartTop();
+      const y = window.scrollY;
+      if (y > top + 160) {
+        state = "armed";
+        return;
+      }
+      const coasting = !touching && performance.now() - lastTouchEndAt < 1600;
+      if (state === "armed" && coasting && y < top - 2) {
+        parkAtHero(false);
+        state = "holding";
       }
     };
 
     window.addEventListener("wheel", onWheel, { passive: false, capture: true });
     window.addEventListener("touchstart", onTouchStart, { passive: true, capture: true });
     window.addEventListener("touchmove", onTouchMove, { passive: false, capture: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true, capture: true });
+    window.addEventListener("touchcancel", onTouchEnd, { passive: true, capture: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.removeEventListener("wheel", onWheel, true);
       window.removeEventListener("touchstart", onTouchStart, true);
       window.removeEventListener("touchmove", onTouchMove, true);
+      window.removeEventListener("touchend", onTouchEnd, true);
+      window.removeEventListener("touchcancel", onTouchEnd, true);
+      window.removeEventListener("scroll", onScroll);
       // Leaving home (nav to /shop etc.) counts as having seen the intro, so
       // coming back lands on the hero instead of replaying the sequence.
       if (window.scrollY > 40) markIntroSeen();

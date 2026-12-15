@@ -184,12 +184,6 @@ function CrunchPage() {
           </div>
         </div>
 
-        {/* Bottom credit */}
-        <div className="mt-24 pt-8 border-t border-cream/10 flex flex-wrap items-center justify-between gap-4 text-cream/40 text-xs tracking-[0.3em] uppercase">
-          <span>© Grams Studio</span>
-          <span className="text-[#ffb26b]">✦ Stay tuned ✦</span>
-          <span>Tap the button to head back to cozy</span>
-        </div>
       </div>
     </div>
   );
