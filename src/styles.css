@@ -793,3 +793,12 @@ details[open]::details-content { block-size: auto; }
   .crunch-fill-inner { animation: none; transform: translateY(-40%); }
   .crunch-progress { animation: none; transform: scaleX(.8); }
 }
+
+/* Height of the mobile browser bar that slides away on scroll. Pinned stages
+   are sized to the LARGE viewport (100lvh) so no page background peeks out
+   underneath when the bar hides; bottom-anchored UI adds this back so it
+   still clears the bar while it is showing. 0 on desktop. */
+:root { --ui-bar: 0px; }
+@supports (height: 100lvh) {
+  :root { --ui-bar: calc(100lvh - 100svh); }
+}

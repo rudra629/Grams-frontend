@@ -212,8 +212,8 @@ export function GramsSlider() {
   const trackHeight = isMobile ? `${N * 135}svh` : `${N * 100}svh`;
 
   return (
-    <section ref={containerRef} className="relative w-full" style={{ height: trackHeight }}>
-      <div className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#12101a]">
+    <section ref={containerRef} className="relative w-full bg-[#12101a]" style={{ height: trackHeight }}>
+      <div className="sticky top-0 h-[100svh] supports-[height:100lvh]:h-[100lvh] w-full overflow-hidden bg-[#12101a]">
         {/* Morphing backgrounds — one layer per slide, crossfaded by progress */}
         {SLIDES.map((s, i) => (
           <BgLayer key={`bg-${i}`} s={s} i={i} t={t} />
@@ -331,7 +331,7 @@ export function GramsSlider() {
 
         {/* Progress ticks */}
         <div
-          className="absolute bottom-6 right-5 z-30 flex items-center gap-1 md:bottom-10 md:right-14 md:gap-2"
+          className="absolute bottom-[calc(1.5rem+var(--ui-bar))] right-5 z-30 flex items-center gap-1 md:bottom-10 md:right-14 md:gap-2"
           style={{ color: slide.ink }}
         >
           {SLIDES.map((_, i) => (
