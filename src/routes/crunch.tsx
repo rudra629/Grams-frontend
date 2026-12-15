@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useCountdown } from "@/lib/crunch-launch";
 import { ArrowUpRight, Instagram } from "lucide-react";
 
 export const Route = createFileRoute("/crunch")({
@@ -13,24 +14,8 @@ export const Route = createFileRoute("/crunch")({
   component: CrunchPage,
 });
 
-function useCountdown(target: Date) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-  const diff = Math.max(0, target.getTime() - now);
-  const d = Math.floor(diff / 86400000);
-  const h = Math.floor((diff / 3600000) % 24);
-  const m = Math.floor((diff / 60000) % 60);
-  const s = Math.floor((diff / 1000) % 60);
-  return { d, h, m, s };
-}
-
 function CrunchPage() {
-  const target = new Date();
-  target.setDate(target.getDate() + 42);
-  const { d, h, m, s } = useCountdown(target);
+  const { d, h, m, s } = useCountdown();
   const [email, setEmail] = useState("");
   const [joined, setJoined] = useState(false);
 
@@ -132,7 +117,7 @@ function CrunchPage() {
             </div>
           </div>
 
-          <div className="lg:pl-6 lg:border-l lg:border-cream/15">
+          <div id="notify" className="scroll-mt-32 lg:pl-6 lg:border-l lg:border-cream/15">
             <div className="text-[#ffb26b] text-xs tracking-[0.4em] uppercase">First in line</div>
             <h2 className="mt-4 font-display text-3xl md:text-4xl text-cream leading-tight">
               Get early access + a<br />secret discount code.
