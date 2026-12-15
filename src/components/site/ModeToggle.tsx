@@ -10,6 +10,17 @@ const OPEN_MS = 760;
 const MIN_HOLD_MS = 520; // the "ENTERING CRUNCH" word is readable for at least this long
 
 const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+/** Resolve once the address bar shows `path` (or after `timeout` ms). */
+const waitForPath = (path: string, timeout: number) =>
+  new Promise<void>((resolve) => {
+    const target = path.split("?")[0];
+    const started = performance.now();
+    const check = () => {
+      if (window.location.pathname === target || performance.now() - started > timeout) resolve();
+      else requestAnimationFrame(check);
+    };
+    check();
+  });
 const nextPaint = () =>
   new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
 
@@ -65,11 +76,11 @@ export function ModeToggle() {
       await wait(CLOSE_MS);
       const coveredAt = performance.now();
 
-      try {
-        await router.navigate({ href: dest });
-      } catch {
-        /* fall through — still open the curtain */
-      }
+      // Don't rely on navigate()'s promise alone — it can stay pending after
+      // the page has already switched. Continue as soon as the new route is
+      // in the address bar, with a hard cap so the curtain always reopens.
+      const nav = router.navigate({ href: dest }).catch(() => undefined);
+      await Promise.race([nav, waitForPath(dest, 2500)]);
       // New page starts at its top (home handles its own hero landing).
       if (dest !== "/") {
         const lenis = getLenis();
